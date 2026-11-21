@@ -111,9 +111,16 @@ dependencies {
     implementation("androidx.camera:camera-core:$cameraxVersion")
     implementation("androidx.camera:camera-camera2:$cameraxVersion")
     implementation("androidx.camera:camera-lifecycle:$cameraxVersion")
+    implementation("androidx.camera:camera-view:$cameraxVersion")
 
     // Security Crypto
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
+
+    // OpenStreetMap & Nearby Services (Phase 9)
+    implementation("org.osmdroid:osmdroid-android:6.1.18")
+
+    // ML Kit Text Recognition for Cab License Plate OCR (Phase 9)
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.0")
 
     // OkHttp for Telegram Bot API
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
@@ -125,6 +132,7 @@ dependencies {
 
     // Unit Testing
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20231013")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.0")
     testImplementation("app.cash.turbine:turbine:1.0.0")
     testImplementation("io.mockk:mockk:1.13.9")

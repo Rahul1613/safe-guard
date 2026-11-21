@@ -1,0 +1,264 @@
+<resources>
+    <string name="app_name">SafeGuard</string>
+
+    <!-- General Navigation & Actions -->
+    <string name="btn_next">पुढे</string>
+    <string name="btn_back">मागे</string>
+    <string name="btn_skip">वगळा</string>
+    <string name="btn_finish">सेटअप पूर्ण करा</string>
+    <string name="btn_continue">पुढे सुरू ठेवा</string>
+    <string name="btn_grant">परवानगी द्या</string>
+    <string name="btn_granted">परवानगी दिली</string>
+    <string name="btn_open_settings">सेटिंग्ज उघडा</string>
+    <string name="btn_dismiss">बंद करा</string>
+    <string name="btn_fix_now">आत्ताच दुरुस्त करा</string>
+    <string name="step_indicator">पायरी %1$d पैकी %2$d</string>
+
+    <!-- Screen 1: Welcome -->
+    <string name="welcome_title">SafeGuard मध्ये आपले स्वागत आहे</string>
+    <string name="welcome_subtitle">जेव्हा आपल्याला सर्वात जास्त गरज असते तेव्हा विश्वसनीय आणि त्वरित संरक्षण. मुख्य अलर्टसाठी इंटरनेटची आवश्यकता नाही.</string>
+    <string name="level1_title">पातळी 1: अस्वस्थ वाटणे</string>
+    <string name="level1_trigger_desc">कोणतेही व्हॉल्यूम बटण 2–3 वेळा दाबा</string>
+    <string name="level1_action_desc">आपल्या आपत्कालीन संपर्कांना थेट जीपीएस ट्रॅकिंग लिंकसह पूर्व-सेट संदेश शांतपणे पाठवतो. चुकून ट्रिगर झाल्यास 8 सेकंदांची रद्द करण्याची मुदत मिळते.</string>
+    <string name="level2_title">पातळी 2: धोका / आणीबाणी</string>
+    <string name="level2_trigger_desc">कोणतेही व्हॉल्यूम बटण 4 किंवा अधिक वेळा दाबा</string>
+    <string name="level2_action_desc">मोठ्या आवाजात त्वरित सायरन वाजवतो, आपल्या संपर्कांना स्वयंचलित कॉल करतो, आपत्कालीन एसएमएस पाठवतो आणि पुरावे रेकॉर्ड करतो.</string>
+    <string name="welcome_privacy_note">आपले संपर्क, पिन आणि सेटिंग्ज पूर्णपणे आपल्या फोनवर राहतात. अलर्ट सुरू होईपर्यंत काहीही शेअर केले जात नाही.</string>
+
+    <!-- Screen 2: Emergency Contacts -->
+    <string name="contacts_title">आपत्कालीन संपर्क</string>
+    <string name="contacts_subtitle">अलर्ट दरम्यान सूचित केले जाणारे 1 ते 5 विश्वसनीय संपर्क जोडा. प्राधान्य #1 वर प्रथम कॉल केला जाईल.</string>
+    <string name="contacts_empty">अद्याप कोणताही संपर्क जोडलेला नाही. सुरू ठेवण्यासाठी किमान 1 संपर्क जोडा.</string>
+    <string name="contacts_add_button">संपर्क जोडा</string>
+    <string name="contacts_dialog_title">आपत्कालीन संपर्क जोडा</string>
+    <string name="contacts_dialog_name_label">संपर्काचे नाव</string>
+    <string name="contacts_dialog_name_placeholder">उदा. आई, ताई, राहुल</string>
+    <string name="contacts_dialog_phone_label">फोन नंबर</string>
+    <string name="contacts_dialog_phone_placeholder">उदा. +91 98765 43210</string>
+    <string name="contacts_dialog_telegram_label">टेलिग्राम चॅट आयडी (पर्यायी)</string>
+    <string name="contacts_dialog_telegram_placeholder">टेलिग्राम बॉटसाठी चॅट आयडी</string>
+    <string name="contacts_dialog_save">जतन करा</string>
+    <string name="contacts_dialog_cancel">रद्द करा</string>
+    <string name="contacts_error_name_empty">नाव रिकामे असू शकत नाही</string>
+    <string name="contacts_error_phone_empty">फोन नंबर रिकामी असू शकत नाही</string>
+    <string name="contacts_error_max_reached">आपण कमाल 5 आपत्कालीन संपर्क जोडू शकता.</string>
+    <string name="contacts_priority_label">प्राधान्य #%1$d</string>
+    <string name="contacts_delete_content_desc">संपर्क काढा</string>
+
+    <!-- Screen 3: Preset Messages -->
+    <string name="messages_title">पूर्व-निर्धारित संदेश</string>
+    <string name="messages_subtitle">आपल्या संपर्कांना पाठवले जाणारे अलर्ट संदेश सानुकूलित करा. थेट गुगल मॅप्स लिंक आपोआप जोडली जाईल.</string>
+    <string name="messages_l1_label">पातळी 1 संदेश (अस्वस्थता)</string>
+    <string name="messages_l1_default">मी प्रवास करत आहे आणि मला असुरक्षित वाटत आहे. कृपया मला ट्रॅक करा.</string>
+    <string name="messages_l2_label">पातळी 2 संदेश (आणीबाणी)</string>
+    <string name="messages_l2_default">आणीबाणी! मला त्वरित मदतीची आवश्यकता आहे.</string>
+    <string name="messages_maps_note">दोन्ही संदेशांमध्ये आपल्या अचूक स्थानाची गुगल मॅप्स लिंक नेहमी जोडली जाईल.</string>
+    <string name="messages_error_empty">संदेश रिकामी असू शकत नाही</string>
+
+    <!-- Screen 4: PIN Setup -->
+    <string name="pin_title">सुरक्षा पिन सेटअप</string>
+    <string name="pin_subtitle">आपले सुरक्षा पिन सेट करा. ते 4 ते 6 अंकी वेगवेगळे क्रमांक असावेत.</string>
+    <string name="pin_real_label">खरा पिन</string>
+    <string name="pin_real_helper">सायरन थांबवण्यासाठी आणि सामान्यपणे अलर्ट रद्द करण्यासाठी वापरला जातो.</string>
+    <string name="pin_real_placeholder">4–6 अंकी खरा पिन टाका</string>
+    <string name="pin_duress_label">दडपण (Duress) पिन (आणीबाणी खोटे रद्दीकरण)</string>
+    <string name="pin_duress_helper">हल्लेखोराने जबरदस्ती केल्यास हा पिन टाका. हा शांतपणे खोटे रद्दीकरण दाखवतो (सायरन बंद करतो) परंतु गुप्तपणे ट्रॅकिंग, ऑडिओ रेकॉर्डिंग चालू ठेवतो आणि संपर्कांना सावध करतो.</string>
+    <string name="pin_duress_placeholder">4–6 अंकी दडपण पिन टाका</string>
+    <string name="pin_error_length">पिन 4 ते 6 अंकी असावा</string>
+    <string name="pin_error_digits_only">पिनमध्ये फक्त अंक असावेत</string>
+    <string name="pin_error_same">दडपण पिन आणि खरा पिन समान असू शकत नाहीत</string>
+    <string name="pin_error_mismatch">पिन जुळत नाहीत</string>
+    <string name="pin_security_note">पिन 100,000 फेऱ्यांच्या PBKDF2 द्वारे एनक्रिप्ट केले जातात आणि फक्त या डिव्हाइसवर साठवले जातात.</string>
+
+    <!-- Screen 5: Permission Wizard -->
+    <string name="perm_wizard_title">महत्त्वाच्या परवानग्या</string>
+    <string name="perm_wizard_subtitle">SafeGuard ला आणीबाणीमध्ये सूचना पाठवण्यासाठी आणि स्क्रीन लॉक असताना ट्रिगर करण्यासाठी या परवानग्या आवश्यक आहेत.</string>
+    <string name="perm_sms_title">आपत्कालीन एसएमएस पाठवा</string>
+    <string name="perm_sms_desc">इंटरनेट नसतानाही आपल्या संपर्कांना अचूक स्थानासह त्वरित संकट संदेश पाठवण्याची अनुमती देते.</string>
+    <string name="perm_calls_title">संपर्कांना ऑटो-कॉल करा</string>
+    <string name="perm_calls_desc">पातळी 2 धोक्यात संपर्कांना आणि राष्ट्रीय आपत्कालीन हेल्पलाइनला त्वरित कॉल करण्याची अनुमती देते.</string>
+    <string name="perm_location_fg_title">अचूक जीपीएस स्थान</string>
+    <string name="perm_location_fg_desc">मदत वेळेत पोहोचण्यासाठी अलर्ट दरम्यान आपले अचूक स्थान शोधण्यासाठी आवश्यक आहे.</string>
+    <string name="perm_location_bg_title">पार्श्वभूमी स्थान (नेहमी अनुमती द्या)</string>
+    <string name="perm_location_bg_desc">अलर्ट सुरू असताना स्क्रीन बंद असली तरीही दर 15 सेकंदांनी स्थान अपडेट करण्याची अनुमती देते.</string>
+    <string name="perm_notifications_title">सूचना (Notifications)</string>
+    <string name="perm_notifications_desc">पार्श्वभूमीत सुरक्षा सेवा सतत चालू ठेवण्यास मदत करते.</string>
+    <string name="perm_mic_title">ऑडिओ पुरावा रेकॉर्ड करा</string>
+    <string name="perm_mic_desc">काय घडत आहे याचे दस्तऐवजीकरण करण्यासाठी पातळी 2 अलर्ट दरम्यान 30-सेकंदांच्या ऑडिओ क्लिप्स रेकॉर्ड करतो.</string>
+    <string name="perm_camera_title">पुरावा आणि फ्लॅशलाइटसाठी कॅमेरा</string>
+    <string name="perm_camera_desc">पातळी 2 दरम्यान शांत फोटो पुरावे आणि आपत्कालीन फ्लॅशलाइट स्ट्रोब सक्षम करतो.</string>
+    <string name="perm_overlay_title">इतर ॲप्सवर दाखवा</string>
+    <string name="perm_overlay_desc">फेक इनकमिंग कॉल स्क्रीन लॉक स्क्रीनवर दाखवण्यासाठी आवश्यक आहे.</string>
+    <string name="perm_battery_title">बॅटरी ऑप्टिमायझेशन दुर्लक्षित करा</string>
+    <string name="perm_battery_desc">फोन खिशात किंवा बॅगेत असताना अँड्रॉइडला SafeGuard बंद करण्यापासून थांबवतो.</string>
+    <string name="perm_accessibility_title">ॲक्सेसीबीलिटी सेवा (व्हॉल्यूम ट्रिगर)</string>
+    <string name="perm_accessibility_desc">स्क्रीन बंद असताना व्हॉल्यूम बटणे ओळखण्यासाठी ॲक्सेसीबीलिटी सेवा वापरली जाते. कोणताही खाजगी डेटा रेकॉर्ड केला जात नाही.</string>
+    <string name="accessibility_service_description">स्क्रीन लॉक असतानाही आपत्कालीन मदत ट्रिगर करण्यासाठी व्हॉल्यूम बटण दाबणे ओळखते.</string>
+    <string name="widget_description">आपल्या होम स्क्रीनसाठी एका टॅपचे आपत्कालीन संकट बटण.</string>
+
+    <!-- Screen 6: Brand-Specific Guide -->
+    <string name="brand_guide_title">डिव्हाइस विश्वसनीयता सेटअप</string>
+    <string name="brand_guide_subtitle">%1$s डिव्हाइसवरील बॅटरी व्यवस्थापक पार्श्वभूमी सुरक्षा बंद करू शकतात.</string>
+    <string name="brand_xiaomi_tips">1. सिक्युरिटी सेटिंग्जमध्ये SafeGuard साठी \'ऑटोस्टार्ट\' चालू करा.\n2. बॅटरी सेव्हरमध्ये \'कोणतेही निर्बंध नाहीत\' निवडा.\n3. रीसेंट ॲप्समध्ये SafeGuard लॉक करा.</string>
+    <string name="brand_oppo_tips">1. \'ऑटो-लाँच\' सक्षम करा.\n2. ॲप मॅनेजमेंटमध्ये \'बॅकग्राउंड रनिंग\' ची अनुमती द्या.\n3. बॅटरी ऑप्टिमायझेशन बंद करा.</string>
+    <string name="brand_vivo_tips">1. परमिशन मॅनेजमेंटमध्ये \'ऑटोस्टार्ट\' सक्षम करा.\n2. उच्च बॅटरी वापरावर परवानगी द्या.</string>
+    <string name="brand_samsung_tips">1. डिव्हाइस केअर -> बॅटरी -> बॅकग्राउंड युसेज लिमिट्समध्ये जा.\n2. SafeGuard ला \'नेव्हर स्लीपिंग ॲप्स\' मध्ये जोडा.</string>
+    <string name="brand_generic_tips">1. SafeGuard साठी बॅटरी ऑप्टिमायझेशन बंद करा.\n2. पार्श्वभूमी क्रियाकलापांना अनुमती द्या.</string>
+    <string name="brand_action_open">%1$s सेटिंग्ज उघडा</string>
+
+    <!-- Screen 7: Self-Test -->
+    <string name="selftest_title">ट्रिगर सेल्फ-टेस्ट</string>
+    <string name="selftest_subtitle">आणीबाणीत अवलंबून राहण्यापूर्वी आपल्या हार्डवेअर ट्रिगरची चाचणी घ्या. कोणताही खरा अलर्ट पाठवला जाणार नाही.</string>
+    <string name="selftest_instructions">चाचणी घेण्यासाठी कोणतेही व्हॉल्यूम बटण 3 वेळा दाबा किंवा खालील बटणावर टॅप करा.</string>
+    <string name="selftest_btn_simulate">3 वेळा दाबण्याचे अनुकरण करा</string>
+    <string name="selftest_status_waiting">ट्रिगर इनपुटची वाट पाहत आहे…</string>
+    <string name="selftest_status_detected">ट्रिगर यशस्वीरित्या ओळखला गेला!</string>
+    <string name="selftest_status_sub">पातळी 1 क्रम ओळखला गेला (चाचणी मोडमध्ये 3 प्रेस). आपले ट्रिगर इंजिन व्यवस्थित काम करत आहे.</string>
+
+    <!-- Home Screen -->
+    <string name="home_title">SafeGuard</string>
+    <string name="status_protected_title">संरक्षण सक्रिय आहे</string>
+    <string name="status_protected_desc">व्हॉल्यूम ट्रिगर आणि पार्श्वभूमी सुरक्षा सेवा चालू आहेत.</string>
+    <string name="status_unprotected_title">संरक्षण निष्क्रिय आहे</string>
+    <string name="status_unprotected_desc">गहाळ परवानग्या दुरुस्त करण्यासाठी येथे टॅप करा.</string>
+    <string name="sos_button_label">SOS</string>
+    <string name="sos_tap_hint">पातळी 1 साठी टॅप करा (शांत इशारा)\nपातळी 2 साठी 2 सेकंद दाबून ठेवा (धोका)</string>
+    <string name="sos_holding_hint">रद्द करण्यासाठी सोडा • पातळी 2 साठी दाबून ठेवा</string>
+
+    <!-- Quick Tiles -->
+    <string name="tile_fake_call">फेक कॉल</string>
+    <string name="tile_safe_walk">सेफ वॉक</string>
+    <string name="tile_checkin">चेक-इन</string>
+    <string name="tile_nearby">जवळपास मदत</string>
+    <string name="tile_helplines">हेल्पलाइन</string>
+
+    <!-- Helplines -->
+    <string name="helpline_title">आपत्कालीन हेल्पलाइन</string>
+    <string name="helpline_112">112 - राष्ट्रीय आणीबाणी</string>
+    <string name="helpline_100">100 - पोलीस</string>
+    <string name="helpline_1091">1091 - महिला हेल्पलाइन</string>
+    <string name="helpline_181">181 - संकटात महिला हेल्पलाइन</string>
+
+    <!-- Self-Check Banner -->
+    <string name="self_check_title">लक्ष द्या: अपूर्ण संरक्षण</string>
+    <string name="self_check_desc">काही परवानग्या अक्षम आहेत. SafeGuard लॉक असताना ट्रिगरची हमी देऊ शकत नाही.</string>
+    <string name="self_check_action">समस्या सोडवा</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">सेटिंग्ज</string>
+    <string name="settings_section_general">सामान्य</string>
+    <string name="settings_section_triggers">ट्रिगर आणि संवेदनशीलता</string>
+    <string name="settings_section_channels">मार्ग आणि सूचना</string>
+    <string name="settings_section_security">सुरक्षा आणि पिन</string>
+    <string name="settings_contacts_title">आपत्कालीन संपर्क</string>
+    <string name="settings_contacts_summary">%1$d संपर्क सेट केले आहेत</string>
+    <string name="settings_messages_title">पूर्व-निर्धारित संदेश</string>
+    <string name="settings_messages_summary">पातळी 1 आणि 2 संदेश सानुकूलित करा</string>
+    <string name="settings_pin_title">पिन बदला</string>
+    <string name="settings_pin_summary">खरा आणि दडपण पिन अपडेट करा</string>
+    <string name="settings_window_title">दाबण्याची वेळ मर्यादा</string>
+    <string name="settings_window_summary">बटणे दाबण्याच्या दरम्यान %1$.1f सेकंदांची मर्यादा</string>
+    <string name="settings_shake_title">शेक ट्रिगर</string>
+    <string name="settings_shake_summary">3 वेळा जोरात हलवल्यास अलर्ट सुरू होतो</string>
+    <string name="settings_whatsapp_title">व्हॉट्सॲप मोड</string>
+    <string name="settings_whatsapp_manual">मोड ए: मॅन्युअल पाठवा (विश्वसनीय)</string>
+    <string name="settings_whatsapp_auto">मोड बी: ऑटो-पाठवा (ॲक्सेसीबीलिटी)</string>
+    <string name="settings_whatsapp_disclaimer">मोड बी सेंड बटण दाबण्यासाठी ॲक्सेसीबीलिटी वापरतो.</string>
+    <string name="settings_telegram_title">टेलिग्राम एकत्रीकरण</string>
+    <string name="settings_telegram_summary">टेलिग्राम बॉटवर अलर्ट आणि पुरावे पाठवा</string>
+    <string name="settings_tracking_title">थेट वेब ट्रॅकिंग</string>
+    <string name="settings_tracking_summary">अस्थायी रीयल-टाइम ट्रॅकिंग लिंक तयार करा</string>
+    <string name="settings_test_mode_title">चाचणी मोड</string>
+    <string name="settings_test_mode_summary">सायरन किंवा कॉलशिवाय अलर्ट तपासा</string>
+    <string name="settings_battery_guide_title">ब्रँड बॅटरी मार्गदर्शक</string>
+    <string name="settings_battery_guide_summary">%1$s साठी पार्श्वभूमी सेटिंग्ज तपासा</string>
+    <string name="settings_selftest_title">ट्रिगर सेल्फ-टेस्ट चालवा</string>
+    <string name="settings_selftest_summary">व्हॉल्यूम आणि सेन्सर ट्रिगर तपासा</string>
+    <string name="settings_language_title">भाषा (Language)</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_language_hi">हिन्दी (Hindi)</string>
+    <string name="settings_language_mr">मराठी (Marathi)</string>
+
+    <!-- Level 2 Emergency Alert -->
+    <string name="level2_headline">आणीबाणी अलर्ट सक्रिय आहे</string>
+    <string name="level2_subtext">मोठा सायरन, फ्लॅशलाइट स्ट्रोब आणि आपत्कालीन कॉलिंग चालू आहेत.</string>
+    <string name="level2_calling_contact">%1$s (%2$s) ला कॉल केला जात आहे…</string>
+    <string name="level2_calling_idle">आपत्कालीन कॉल क्रम तयार होत आहे…</string>
+    <string name="level2_call_status_speaker">स्पीकरफोन सक्रिय आहे</string>
+    <string name="level2_call_status_answered">कॉल कनेक्ट झाला (%1$d सेकंद)</string>
+    <string name="level2_call_sequence_done">आपत्कालीन कॉल क्रम पूर्ण झाला</string>
+    <string name="level2_siren_active">सायरन: 100% कमाल आवाज</string>
+    <string name="level2_strobe_active">फ्लॅशलाइट स्ट्रोब: चमकत आहे</string>
+    <string name="level2_tracking_active">जीपीएस थेट ट्रॅकिंग: सक्रिय</string>
+    <string name="level2_btn_cancel">पिनसह रद्द करा</string>
+    <string name="level2_dialog_pin_title">अलर्ट रद्द करण्यासाठी पिन टाका</string>
+    <string name="level2_dialog_pin_desc">सायरन थांबवण्यासाठी आणि अलर्ट रद्द करण्यासाठी आपला खरा किंवा दडपण पिन टाका.</string>
+    <string name="level2_alert_cancelled">अलर्ट रद्द केला</string>
+    <string name="level2_error_wrong_pin">चुकीचा पिन. %1$d प्रयत्न शिल्लक आहेत.</string>
+    <string name="level2_lockout">खूप जास्त चुकीचे प्रयत्न. %1$d सेकंदांसाठी लॉक केले.</string>
+    <string name="level2_call_police">100 - पोलीस</string>
+    <string name="level2_call_women_helpline">1091 - महिला हेल्पलाइन</string>
+    <string name="level2_call_national_emergency">112 - राष्ट्रीय आणीबाणी</string>
+
+    <!-- Phase 7: Fake Incoming Call -->
+    <string name="fake_call_title">फेक इनकमिंग कॉल</string>
+    <string name="fake_call_default_name">बाबा</string>
+    <string name="fake_call_default_phone">+91 98765 43210</string>
+    <string name="fake_call_incoming_label">इनकमिंग कॉल…</string>
+    <string name="fake_call_active_label">कॉल चालू आहे</string>
+    <string name="fake_call_answer">उत्तर द्या</string>
+    <string name="fake_call_decline">नाकारा</string>
+    <string name="fake_call_end">कॉल संपवा</string>
+    <string name="fake_call_mute">म्यूट</string>
+    <string name="fake_call_keypad">कीपॅड</string>
+    <string name="fake_call_speaker">स्पीकर</string>
+    <string name="fake_call_schedule_title">फेक कॉल शेड्यूल करा</string>
+    <string name="fake_call_now">आत्ताच सुरू करा</string>
+    <string name="fake_call_15s">15 सेकंदात</string>
+    <string name="fake_call_30s">30 सेकंदात</string>
+    <string name="fake_call_1m">1 मिनिटात</string>
+    <string name="fake_call_5m">5 मिनिटात</string>
+
+    <!-- Phase 7: Safe Walk Timer -->
+    <string name="safewalk_title">सेफ वॉक टायमर</string>
+    <string name="safewalk_subtitle">एकटे प्रवास करताना टायमर सेट करा. संपण्यापूर्वी पिन न टाकल्यास पातळी 2 अलर्ट आपोआप सुरू होईल.</string>
+    <string name="safewalk_duration_label">कालावधी निवडा</string>
+    <string name="safewalk_start_button">सेफ वॉक सुरू करा</string>
+    <string name="safewalk_active_title">सेफ वॉक सुरू आहे</string>
+    <string name="safewalk_notification_title">सेफ वॉक सक्रिय आहे</string>
+    <string name="safewalk_notification_text">%1$s शिल्लक. सुरक्षित चेक-इनसाठी टॅप करा.</string>
+    <string name="safewalk_btn_safe">मी सुरक्षित आहे (पिन टाका)</string>
+    <string name="safewalk_challenge_title">⚠️ सेफ वॉक संपला!</string>
+    <string name="safewalk_challenge_desc">%1$d सेकंदात पिन टाका अन्यथा आणीबाणी सायरन आणि कॉल्स सुरू होतील!</string>
+    <string name="safewalk_challenge_escalating">पातळी 2 आणीबाणी सुरू होत आहे…</string>
+
+    <!-- Phase 7: Low Battery & Check-in -->
+    <string name="low_battery_sms_template">SafeGuard अलर्ट: माझ्या फोनची बॅटरी %1$d%% शिल्लक आहे. माझे शेवटचे स्थान: %2$s</string>
+    <string name="checkin_title">सुरक्षा चेक-इन</string>
+    <string name="checkin_prompt">आपण सुरक्षित आहात का? कृपया चेक-इनची पुष्टी करा.</string>
+    <string name="checkin_btn_safe">मी सुरक्षित आहे</string>
+    <string name="checkin_escalation_warning">10 मिनिटांत पुष्टी न झाल्यास पातळी 1 अलर्ट पाठवला जाईल.</string>
+    <string name="checkin_scheduled_toast">चेक-इन स्मरणपत्र %1$d मिनिटांसाठी शेड्यूल केले.</string>
+
+    <!-- Phase 9: Nearby Help & Overpass -->
+    <string name="nearby_title">जवळपास आपत्कालीन मदत</string>
+    <string name="category_all">सर्व</string>
+    <string name="category_police">पोलीस ठाणे</string>
+    <string name="category_hospitals">रुग्णालये</string>
+    <string name="category_pharmacies">औषध दुकाने</string>
+    <string name="retry_button">पुन्हा प्रयत्न करा</string>
+    <string name="tile_cab_plate">कॅब सुरक्षा</string>
+
+    <!-- Phase 9: Cab Plate OCR -->
+    <string name="ocr_title">कॅब नंबर प्लेट स्कॅनर</string>
+    <string name="ocr_guide_hint">वाहनाचा नंबर प्लेट फ्रेममध्ये ठेवा</string>
+    <string name="ocr_detected_label">ओळखलेला वाहन क्रमांक</string>
+    <string name="ocr_btn_copy">क्रमांक कॉपी करा</string>
+    <string name="ocr_btn_share_sms">संपर्कांना पाठवा</string>
+    <string name="ocr_sms_sent">क्रमांक पाठवला!</string>
+    <string name="ocr_scan_another">दुसरी प्लेट स्कॅन करा</string>
+    <string name="ocr_scanning_status">ऑन-डिव्हाइस एमएलने नंबर ओळखत आहे…</string>
+    <string name="cab_banner_title">कॅब किंवा ऑटोमध्ये बसत आहात?</string>
+    <string name="cab_banner_desc">आपल्या स्थानासह आपत्कालीन संपर्कांना स्वयंचलितपणे कळवण्यासाठी नंबर प्लेट स्कॅन करा.</string>
+    <string name="cab_banner_btn">वाहन प्लेट स्कॅन करा</string>
+</resources>

@@ -239,4 +239,26 @@
     <string name="checkin_btn_safe">I\'m Safe</string>
     <string name="checkin_escalation_warning">If not confirmed within 10 minutes, a Level 1 alert will be sent.</string>
     <string name="checkin_scheduled_toast">Check-in reminder scheduled for %1$d minutes.</string>
+
+    <!-- Phase 9: Nearby Help & Overpass -->
+    <string name="nearby_title">Nearby Emergency Help</string>
+    <string name="category_all">All</string>
+    <string name="category_police">Police</string>
+    <string name="category_hospitals">Hospitals</string>
+    <string name="category_pharmacies">Pharmacies</string>
+    <string name="retry_button">Retry</string>
+    <string name="tile_cab_plate">Cab Safety</string>
+
+    <!-- Phase 9: Cab Plate OCR -->
+    <string name="ocr_title">Cab License Plate Scanner</string>
+    <string name="ocr_guide_hint">Align vehicle number plate inside frame</string>
+    <string name="ocr_detected_label">Detected Vehicle Number</string>
+    <string name="ocr_btn_copy">Copy Plate</string>
+    <string name="ocr_btn_share_sms">Send to Contacts</string>
+    <string name="ocr_sms_sent">Plate Sent!</string>
+    <string name="ocr_scan_another">Scan Another Plate</string>
+    <string name="ocr_scanning_status">Recognizing plate with on-device ML…</string>
+    <string name="cab_banner_title">Boarding a Cab or Auto?</string>
+    <string name="cab_banner_desc">Snap the license plate number to automatically notify your emergency contacts with your location.</string>
+    <string name="cab_banner_btn">Scan Vehicle Plate</string>
 </resources>

@@ -6,6 +6,7 @@ import com.safeguard.app.data.local.db.SafeGuardDatabase
 import com.safeguard.app.data.local.db.dao.AlertSessionDao
 import com.safeguard.app.data.local.db.dao.ChannelResultDao
 import com.safeguard.app.data.local.db.dao.ContactDao
+import com.safeguard.app.data.local.db.dao.NearbyPlaceDao
 import com.safeguard.app.data.local.security.PinStorage
 import com.safeguard.app.data.local.security.SecurePinStorage
 import dagger.Module
@@ -44,6 +45,11 @@ object DatabaseModule {
     @Provides
     fun provideChannelResultDao(database: SafeGuardDatabase): ChannelResultDao {
         return database.channelResultDao()
+    }
+
+    @Provides
+    fun provideNearbyPlaceDao(database: SafeGuardDatabase): NearbyPlaceDao {
+        return database.nearbyPlaceDao()
     }
 
     @Provides

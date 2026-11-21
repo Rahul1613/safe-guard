@@ -16,6 +16,10 @@ import com.safeguard.app.ui.alert.Level2EmergencyScreen
 import com.safeguard.app.ui.alert.Level2EmergencyViewModel
 import com.safeguard.app.ui.home.HomeScreen
 import com.safeguard.app.ui.home.HomeViewModel
+import com.safeguard.app.ui.nearby.NearbyHelpScreen
+import com.safeguard.app.ui.nearby.NearbyHelpViewModel
+import com.safeguard.app.ui.ocr.CabPlateOcrScreen
+import com.safeguard.app.ui.ocr.CabPlateOcrViewModel
 import com.safeguard.app.ui.onboarding.OnboardingScreen
 import com.safeguard.app.ui.onboarding.OnboardingViewModel
 import com.safeguard.app.ui.onboarding.screens.BrandGuideScreen
@@ -37,6 +41,8 @@ object Destinations {
     const val ALERT_LOGS = "alert_logs"
     const val LEVEL_2_EMERGENCY = "level_2_emergency"
     const val SAFE_WALK = "safe_walk"
+    const val NEARBY_HELP = "nearby_help"
+    const val CAB_PLATE_OCR = "cab_plate_ocr"
 }
 
 @Composable
@@ -75,7 +81,9 @@ fun SafeGuardNavGraph(
                 onNavigateToCountdown = { navController.navigate(Destinations.COUNTDOWN) },
                 onNavigateToAlertLogs = { navController.navigate(Destinations.ALERT_LOGS) },
                 onNavigateToLevel2Emergency = { navController.navigate(Destinations.LEVEL_2_EMERGENCY) },
-                onNavigateToSafeWalk = { navController.navigate(Destinations.SAFE_WALK) }
+                onNavigateToSafeWalk = { navController.navigate(Destinations.SAFE_WALK) },
+                onNavigateToNearbyHelp = { navController.navigate(Destinations.NEARBY_HELP) },
+                onNavigateToCabPlateOcr = { navController.navigate(Destinations.CAB_PLATE_OCR) }
             )
         }
 
@@ -111,6 +119,22 @@ fun SafeGuardNavGraph(
                         popUpTo(Destinations.HOME)
                     }
                 }
+            )
+        }
+
+        composable(Destinations.NEARBY_HELP) {
+            val viewModel: NearbyHelpViewModel = hiltViewModel()
+            NearbyHelpScreen(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(Destinations.CAB_PLATE_OCR) {
+            val viewModel: CabPlateOcrViewModel = hiltViewModel()
+            CabPlateOcrScreen(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() }
             )
         }
 
