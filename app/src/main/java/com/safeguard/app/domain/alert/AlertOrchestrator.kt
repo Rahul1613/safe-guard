@@ -3,6 +3,9 @@ package com.safeguard.app.domain.alert
 import android.util.Log
 import com.safeguard.app.data.local.location.GeoPoint
 import com.safeguard.app.data.local.location.LocationTracker
+import com.safeguard.app.domain.alert.call.CallOrchestrator
+import com.safeguard.app.domain.alert.media.FlashlightStrober
+import com.safeguard.app.domain.alert.media.SirenPlayer
 import com.safeguard.app.domain.alert.sender.SmsSender
 import com.safeguard.app.domain.alert.sender.TelegramSender
 import com.safeguard.app.domain.alert.sender.WhatsAppSender
@@ -38,7 +41,10 @@ class AlertOrchestrator(
     private val smsSender: SmsSender,
     private val whatsAppSender: WhatsAppSender,
     private val telegramSender: TelegramSender,
-    private val dispatcher: CoroutineDispatcher
+    private val sirenPlayer: SirenPlayer? = null,
+    private val flashlightStrober: FlashlightStrober? = null,
+    private val callOrchestrator: CallOrchestrator? = null,
+    private val dispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
     @Inject
     constructor(
@@ -48,16 +54,22 @@ class AlertOrchestrator(
         locationTracker: LocationTracker,
         smsSender: SmsSender,
         whatsAppSender: WhatsAppSender,
-        telegramSender: TelegramSender
+        telegramSender: TelegramSender,
+        sirenPlayer: SirenPlayer,
+        flashlightStrober: FlashlightStrober,
+        callOrchestrator: CallOrchestrator
     ) : this(
-        contactRepository,
-        alertRepository,
-        settingsRepository,
-        locationTracker,
-        smsSender,
-        whatsAppSender,
-        telegramSender,
-        Dispatchers.IO
+        contactRepository = contactRepository,
+        alertRepository = alertRepository,
+        settingsRepository = settingsRepository,
+        locationTracker = locationTracker,
+        smsSender = smsSender,
+        whatsAppSender = whatsAppSender,
+        telegramSender = telegramSender,
+        sirenPlayer = sirenPlayer,
+        flashlightStrober = flashlightStrober,
+        callOrchestrator = callOrchestrator,
+        dispatcher = Dispatchers.IO
     )
 
     private val scope = CoroutineScope(dispatcher + SupervisorJob())
@@ -86,7 +98,57 @@ class AlertOrchestrator(
         val persistedSession = session.copy(id = sessionId)
         activeSession = persistedSession
 
-        dispatchAlertChannels(persistedSession, isDuress, enablePeriodicUpdates)
+        dispatchAlertChannels(persistedSession, isDuress, enablePeriodicUpdates, isLevel2 = false)
+
+        persistedSession
+    }
+
+    /**
+     * Dispatches a Level 2 Danger alert:
+     * - Immediate loud siren at 100% STREAM_ALARM volume.
+     * - Flashlight strobe.
+     * - Sequential auto-call sequence.
+     * - High-priority SMS with live tracking to all contacts.
+     * - WhatsApp & Telegram alerts.
+     */
+    suspend fun startLevel2Alert(
+        isDuress: Boolean = false,
+        enablePeriodicUpdates: Boolean = true
+    ): AlertSession = withContext(dispatcher) {
+        val trackingToken = activeSession?.trackingToken ?: generateTrackingToken()
+        val session = AlertSession(
+            id = activeSession?.id ?: 0L,
+            level = AlertLevel.LEVEL_2,
+            startedAt = activeSession?.startedAt ?: System.currentTimeMillis(),
+            trackingToken = trackingToken,
+            cancelledBy = if (isDuress) CancelledBy.DURESS else CancelledBy.NONE
+        )
+
+        val sessionId = if (session.id == 0L) {
+            alertRepository.createSession(session)
+        } else {
+            alertRepository.updateSession(session)
+            session.id
+        }
+
+        val persistedSession = session.copy(id = sessionId)
+        activeSession = persistedSession
+
+        val settings = settingsRepository.settingsFlow.first()
+        val contacts = contactRepository.getAllContacts().sortedBy { it.priority }
+
+        // Start siren & strobe immediately (unless in test mode or duress)
+        if (!settings.testMode && !isDuress) {
+            sirenPlayer?.startSiren()
+            flashlightStrober?.startStrobe()
+        }
+
+        // Start auto-call sequence (unless duress)
+        if (!isDuress) {
+            callOrchestrator?.startSequence(contacts, isTestMode = settings.testMode)
+        }
+
+        dispatchAlertChannels(persistedSession, isDuress, enablePeriodicUpdates, isLevel2 = true)
 
         persistedSession
     }
@@ -94,7 +156,8 @@ class AlertOrchestrator(
     private suspend fun dispatchAlertChannels(
         session: AlertSession,
         isDuress: Boolean,
-        enablePeriodicUpdates: Boolean
+        enablePeriodicUpdates: Boolean,
+        isLevel2: Boolean
     ) {
         val settings = settingsRepository.settingsFlow.first()
         val contacts = contactRepository.getAllContacts().sortedBy { it.priority }
@@ -105,7 +168,9 @@ class AlertOrchestrator(
         val trackingUrl = "https://safeguard-app.web.app/t/${session.trackingToken}"
 
         val messageBody = if (isDuress) {
-            "Duress code used - she may be forced to cancel. Treat this as real danger.\nLive Location: $mapsUrl\nLive Tracking: $trackingUrl"
+            "Duress code used - she may be forced to cancel. Treat this as real danger.\nEMERGENCY! I need help right now.\nLive Location: $mapsUrl\nLive Tracking: $trackingUrl"
+        } else if (isLevel2) {
+            "${settings.presetL2}\nLive Location: $mapsUrl\nLive Tracking: $trackingUrl"
         } else {
             "${settings.presetL1}\nLive Location: $mapsUrl\nLive Tracking: $trackingUrl"
         }
@@ -205,17 +270,65 @@ class AlertOrchestrator(
         }
     }
 
-    suspend fun cancelAlert(cancelledBy: CancelledBy) {
-        periodicJob?.cancel()
-        periodicJob = null
-        val current = activeSession ?: return
-        val endedSession = current.copy(
-            endedAt = System.currentTimeMillis(),
-            cancelledBy = cancelledBy
-        )
-        alertRepository.updateSession(endedSession)
-        activeSession = null
-        Log.i(TAG, "Alert session ${endedSession.id} ended by $cancelledBy")
+    suspend fun cancelAlert(cancelledBy: CancelledBy) = withContext(dispatcher) {
+        // Always stop loud siren, strobe, and call sequence immediately
+        sirenPlayer?.stopSiren()
+        flashlightStrober?.stopStrobe()
+        callOrchestrator?.stopSequence()
+
+        val current = activeSession ?: return@withContext
+        val settings = settingsRepository.settingsFlow.first()
+        val contacts = contactRepository.getAllContacts().sortedBy { it.priority }
+
+        if (cancelledBy == CancelledBy.DURESS) {
+            // Duress cancellation: UI & siren stop to fake cancel, but covert SMS is sent
+            // and silent background tracking continues.
+            Log.w(TAG, "Duress PIN entered! Silently continuing covert tracking.")
+            val duressWarning = "Duress code used - she may be forced to cancel. Treat this as real danger."
+            contacts.forEach { contact ->
+                launch {
+                    runCatching {
+                        smsSender.sendEmergencySms(
+                            sessionId = current.id,
+                            contact = contact,
+                            messageText = duressWarning,
+                            simSubId = settings.simSubId,
+                            isTestMode = settings.testMode
+                        )
+                    }
+                }
+            }
+            val duressSession = current.copy(cancelledBy = CancelledBy.DURESS)
+            alertRepository.updateSession(duressSession)
+            activeSession = duressSession
+        } else {
+            // Normal PIN cancellation: stop periodic updates, notify contacts user is safe
+            periodicJob?.cancel()
+            periodicJob = null
+
+            val safeMessage = "SafeGuard: I am safe now. The emergency alert has been cancelled."
+            contacts.forEach { contact ->
+                launch {
+                    runCatching {
+                        smsSender.sendEmergencySms(
+                            sessionId = current.id,
+                            contact = contact,
+                            messageText = safeMessage,
+                            simSubId = settings.simSubId,
+                            isTestMode = settings.testMode
+                        )
+                    }
+                }
+            }
+
+            val endedSession = current.copy(
+                endedAt = System.currentTimeMillis(),
+                cancelledBy = cancelledBy
+            )
+            alertRepository.updateSession(endedSession)
+            activeSession = null
+            Log.i(TAG, "Alert session ${endedSession.id} ended by $cancelledBy")
+        }
     }
 
     private fun generateTrackingToken(): String {

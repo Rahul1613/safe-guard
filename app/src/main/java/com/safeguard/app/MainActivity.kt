@@ -47,6 +47,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val initialRoute = intent?.getStringExtra("navigate_to")
         setContent {
             SafeGuardTheme {
                 Surface(
@@ -57,7 +58,8 @@ class MainActivity : ComponentActivity() {
                     if (onboardingStatus != null) {
                         SafeGuardNavGraph(
                             isOnboardingCompleted = onboardingStatus == true,
-                            permissionManager = permissionManager
+                            permissionManager = permissionManager,
+                            initialRoute = initialRoute
                         )
                     }
                 }

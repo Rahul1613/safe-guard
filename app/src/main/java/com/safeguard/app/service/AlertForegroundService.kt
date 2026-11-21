@@ -56,8 +56,9 @@ class AlertForegroundService : Service() {
 
         val levelStr = intent?.getStringExtra(EXTRA_ALERT_LEVEL) ?: AlertLevel.LEVEL_1.name
         val isDuress = intent?.getBooleanExtra(EXTRA_IS_DURESS, false) ?: false
+        val level = runCatching { AlertLevel.valueOf(levelStr) }.getOrDefault(AlertLevel.LEVEL_1)
 
-        val notification = buildOngoingAlertNotification()
+        val notification = buildOngoingAlertNotification(level)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
                 NOTIFICATION_ID,
@@ -69,8 +70,12 @@ class AlertForegroundService : Service() {
         }
 
         scope.launch {
-            Log.i(TAG, "AlertForegroundService active for level $levelStr (duress=$isDuress)")
-            alertOrchestrator.startLevel1Alert(isDuress = isDuress)
+            Log.i(TAG, "AlertForegroundService active for level $level (duress=$isDuress)")
+            if (level == AlertLevel.LEVEL_2) {
+                alertOrchestrator.startLevel2Alert(isDuress = isDuress)
+            } else {
+                alertOrchestrator.startLevel1Alert(isDuress = isDuress)
+            }
         }
 
         return START_STICKY
@@ -118,9 +123,13 @@ class AlertForegroundService : Service() {
         }
     }
 
-    private fun buildOngoingAlertNotification(): Notification {
+    private fun buildOngoingAlertNotification(level: AlertLevel = AlertLevel.LEVEL_1): Notification {
+        val destination = if (level == AlertLevel.LEVEL_2) "level_2_emergency" else "countdown"
+        val title = if (level == AlertLevel.LEVEL_2) "🚨 EMERGENCY ALERT (LEVEL 2)" else "Emergency Alert Active"
+        val text = if (level == AlertLevel.LEVEL_2) "Siren, strobe, and emergency calling active" else "Transmitting live location and notifying contacts"
+
         val fullScreenIntent = Intent(this, MainActivity::class.java).apply {
-            putExtra("navigate_to", "countdown")
+            putExtra("navigate_to", destination)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         }
         val fullScreenPendingIntent = PendingIntent.getActivity(
@@ -131,8 +140,8 @@ class AlertForegroundService : Service() {
         )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("Emergency Alert Active")
-            .setContentText("Transmitting live location and notifying contacts")
+            .setContentTitle(title)
+            .setContentText(text)
             .setSmallIcon(android.R.drawable.ic_dialog_alert)
             .setOngoing(true)
             .setFullScreenIntent(fullScreenPendingIntent, true)

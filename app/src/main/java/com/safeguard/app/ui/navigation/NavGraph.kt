@@ -12,6 +12,8 @@ import com.safeguard.app.data.local.security.PermissionManager
 import com.safeguard.app.ui.alert.AlertCountdownScreen
 import com.safeguard.app.ui.alert.AlertLogScreen
 import com.safeguard.app.ui.alert.AlertViewModel
+import com.safeguard.app.ui.alert.Level2EmergencyScreen
+import com.safeguard.app.ui.alert.Level2EmergencyViewModel
 import com.safeguard.app.ui.home.HomeScreen
 import com.safeguard.app.ui.home.HomeViewModel
 import com.safeguard.app.ui.onboarding.OnboardingScreen
@@ -31,15 +33,17 @@ object Destinations {
     const val PERMISSION_WIZARD = "permission_wizard"
     const val COUNTDOWN = "countdown"
     const val ALERT_LOGS = "alert_logs"
+    const val LEVEL_2_EMERGENCY = "level_2_emergency"
 }
 
 @Composable
 fun SafeGuardNavGraph(
     isOnboardingCompleted: Boolean,
     permissionManager: PermissionManager,
+    initialRoute: String? = null,
     navController: NavHostController = rememberNavController()
 ) {
-    val startDestination = if (isOnboardingCompleted) Destinations.HOME else Destinations.ONBOARDING
+    val startDestination = initialRoute ?: if (isOnboardingCompleted) Destinations.HOME else Destinations.ONBOARDING
 
     NavHost(
         navController = navController,
@@ -66,7 +70,8 @@ fun SafeGuardNavGraph(
                 onNavigateToSettings = { navController.navigate(Destinations.SETTINGS) },
                 onNavigateToFixPermissions = { navController.navigate(Destinations.PERMISSION_WIZARD) },
                 onNavigateToCountdown = { navController.navigate(Destinations.COUNTDOWN) },
-                onNavigateToAlertLogs = { navController.navigate(Destinations.ALERT_LOGS) }
+                onNavigateToAlertLogs = { navController.navigate(Destinations.ALERT_LOGS) },
+                onNavigateToLevel2Emergency = { navController.navigate(Destinations.LEVEL_2_EMERGENCY) }
             )
         }
 
@@ -76,6 +81,18 @@ fun SafeGuardNavGraph(
                 viewModel = viewModel,
                 onDismiss = {
                     navController.popBackStack()
+                }
+            )
+        }
+
+        composable(Destinations.LEVEL_2_EMERGENCY) {
+            val viewModel: Level2EmergencyViewModel = hiltViewModel()
+            Level2EmergencyScreen(
+                viewModel = viewModel,
+                onAlertCancelled = {
+                    navController.navigate(Destinations.HOME) {
+                        popUpTo(Destinations.HOME) { inclusive = true }
+                    }
                 }
             )
         }

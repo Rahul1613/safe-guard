@@ -177,4 +177,25 @@
     <string name="settings_language_en">English</string>
     <string name="settings_language_hi">हिन्दी (Hindi)</string>
     <string name="settings_language_mr">मराठी (Marathi)</string>
+
+    <!-- Level 2 Emergency Alert -->
+    <string name="level2_headline">EMERGENCY ALERT ACTIVE</string>
+    <string name="level2_subtext">Loud siren, flashlight strobe, and sequential emergency calling are running.</string>
+    <string name="level2_calling_contact">Calling %1$s (%2$s)…</string>
+    <string name="level2_calling_idle">Preparing emergency call sequence…</string>
+    <string name="level2_call_status_speaker">Speakerphone Active</string>
+    <string name="level2_call_status_answered">Call connected (%1$d s)</string>
+    <string name="level2_call_sequence_done">Emergency call sequence complete</string>
+    <string name="level2_siren_active">Siren: 100% Max Volume</string>
+    <string name="level2_strobe_active">Flashlight Strobe: Flashing</string>
+    <string name="level2_tracking_active">GPS Live Tracking: Active</string>
+    <string name="level2_btn_cancel">Cancel with PIN</string>
+    <string name="level2_dialog_pin_title">Enter PIN to Cancel Alert</string>
+    <string name="level2_dialog_pin_desc">Enter your Real PIN or Duress PIN to silence the siren and cancel the alert.</string>
+    <string name="level2_alert_cancelled">Alert Cancelled</string>
+    <string name="level2_error_wrong_pin">Incorrect PIN. %1$d attempt(s) remaining.</string>
+    <string name="level2_lockout">Too many incorrect attempts. Locked out for %1$d seconds.</string>
+    <string name="level2_call_police">100 - Police</string>
+    <string name="level2_call_women_helpline">1091 - Women Helpline</string>
+    <string name="level2_call_national_emergency">112 - National Emergency</string>
 </resources>

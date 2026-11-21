@@ -2,16 +2,16 @@ package com.safeguard.app.domain.alert
 
 import com.safeguard.app.data.local.location.GeoPoint
 import com.safeguard.app.data.local.location.LocationTracker
+import com.safeguard.app.domain.alert.call.CallOrchestrator
+import com.safeguard.app.domain.alert.media.FlashlightStrober
+import com.safeguard.app.domain.alert.media.SirenPlayer
 import com.safeguard.app.domain.alert.sender.SmsSender
 import com.safeguard.app.domain.alert.sender.TelegramSender
 import com.safeguard.app.domain.alert.sender.WhatsAppSender
 import com.safeguard.app.domain.model.AlertLevel
 import com.safeguard.app.domain.model.AlertSession
 import com.safeguard.app.domain.model.CancelledBy
-import com.safeguard.app.domain.model.ChannelResult
-import com.safeguard.app.domain.model.ChannelType
 import com.safeguard.app.domain.model.Contact
-import com.safeguard.app.domain.model.DeliveryStatus
 import com.safeguard.app.domain.model.Settings
 import com.safeguard.app.domain.repository.AlertRepository
 import com.safeguard.app.domain.repository.ContactRepository
@@ -20,6 +20,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import io.mockk.slot
+import io.mockk.verify
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -38,6 +39,9 @@ class AlertOrchestratorTest {
     private lateinit var smsSender: SmsSender
     private lateinit var whatsAppSender: WhatsAppSender
     private lateinit var telegramSender: TelegramSender
+    private lateinit var sirenPlayer: SirenPlayer
+    private lateinit var flashlightStrober: FlashlightStrober
+    private lateinit var callOrchestrator: CallOrchestrator
     private lateinit var orchestrator: AlertOrchestrator
 
     private val testContacts = listOf(
@@ -56,10 +60,17 @@ class AlertOrchestratorTest {
         smsSender = mockk(relaxed = true)
         whatsAppSender = mockk(relaxed = true)
         telegramSender = mockk(relaxed = true)
+        sirenPlayer = mockk(relaxed = true)
+        flashlightStrober = mockk(relaxed = true)
+        callOrchestrator = mockk(relaxed = true)
 
         coEvery { contactRepository.getAllContacts() } returns testContacts
         coEvery { settingsRepository.settingsFlow } returns flowOf(
-            Settings(presetL1 = "I feel unsafe. Track me.", testMode = false)
+            Settings(
+                presetL1 = "I feel unsafe. Track me.",
+                presetL2 = "EMERGENCY! I need help right now.",
+                testMode = false
+            )
         )
         coEvery { locationTracker.getHighAccuracyLocation(any()) } returns GeoPoint(28.6139, 77.2090)
         coEvery { alertRepository.createSession(any()) } returns 42L
@@ -72,6 +83,9 @@ class AlertOrchestratorTest {
             smsSender = smsSender,
             whatsAppSender = whatsAppSender,
             telegramSender = telegramSender,
+            sirenPlayer = sirenPlayer,
+            flashlightStrober = flashlightStrober,
+            callOrchestrator = callOrchestrator,
             dispatcher = testDispatcher
         )
     }
@@ -102,6 +116,32 @@ class AlertOrchestratorTest {
     }
 
     @Test
+    fun `test startLevel2Alert starts siren, flashlight strobe, auto-call sequence and dispatches emergency SMS`() = runTest(testDispatcher) {
+        val session = orchestrator.startLevel2Alert(isDuress = false, enablePeriodicUpdates = false)
+
+        assertEquals(42L, session.id)
+        assertEquals(AlertLevel.LEVEL_2, session.level)
+
+        // Verify hardware actuators are started
+        verify { sirenPlayer.startSiren() }
+        verify { flashlightStrober.startStrobe() }
+        verify { callOrchestrator.startSequence(testContacts, isTestMode = false) }
+
+        val capturedMessages = mutableListOf<String>()
+        coVerify(atLeast = 1) {
+            smsSender.sendEmergencySms(
+                sessionId = 42L,
+                contact = any(),
+                messageText = capture(capturedMessages),
+                simSubId = any(),
+                isTestMode = any()
+            )
+        }
+
+        assertTrue("Level 2 SMS must contain emergency preset", capturedMessages.any { it.contains("EMERGENCY! I need help right now.") })
+    }
+
+    @Test
     fun `test duress alert includes forced warning and sets cancelledBy to DURESS`() = runTest(testDispatcher) {
         val session = orchestrator.startLevel1Alert(isDuress = true, enablePeriodicUpdates = false)
 
@@ -125,15 +165,63 @@ class AlertOrchestratorTest {
     }
 
     @Test
-    fun `test cancelAlert marks session ended and updates repository`() = runTest(testDispatcher) {
-        orchestrator.startLevel1Alert(isDuress = false, enablePeriodicUpdates = false)
+    fun `test cancelAlert with Real PIN stops siren, strobe, calls and sends safe SMS`() = runTest(testDispatcher) {
+        orchestrator.startLevel2Alert(isDuress = false, enablePeriodicUpdates = false)
 
         orchestrator.cancelAlert(CancelledBy.PIN)
 
+        // Actuators must be stopped
+        verify { sirenPlayer.stopSiren() }
+        verify { flashlightStrober.stopStrobe() }
+        verify { callOrchestrator.stopSequence() }
+
+        val capturedMessages = mutableListOf<String>()
+        coVerify(atLeast = 1) {
+            smsSender.sendEmergencySms(
+                sessionId = 42L,
+                contact = any(),
+                messageText = capture(capturedMessages),
+                simSubId = any(),
+                isTestMode = any()
+            )
+        }
+
+        assertTrue("Safe SMS must notify contacts user is safe", capturedMessages.any { it.contains("I am safe now") })
+
         val sessionSlot = slot<AlertSession>()
         coVerify { alertRepository.updateSession(capture(sessionSlot)) }
-
         assertEquals(CancelledBy.PIN, sessionSlot.captured.cancelledBy)
         assertNotNull(sessionSlot.captured.endedAt)
+    }
+
+    @Test
+    fun `test cancelAlert with Duress PIN stops siren and strobe but sends covert duress SMS`() = runTest(testDispatcher) {
+        orchestrator.startLevel2Alert(isDuress = false, enablePeriodicUpdates = false)
+
+        orchestrator.cancelAlert(CancelledBy.DURESS)
+
+        verify { sirenPlayer.stopSiren() }
+        verify { flashlightStrober.stopStrobe() }
+        verify { callOrchestrator.stopSequence() }
+
+        val capturedMessages = mutableListOf<String>()
+        coVerify(atLeast = 1) {
+            smsSender.sendEmergencySms(
+                sessionId = 42L,
+                contact = any(),
+                messageText = capture(capturedMessages),
+                simSubId = any(),
+                isTestMode = any()
+            )
+        }
+
+        assertTrue(
+            "Covert SMS must inform contacts duress code was used",
+            capturedMessages.any { it.contains("Duress code used - she may be forced to cancel") }
+        )
+
+        val sessionSlot = slot<AlertSession>()
+        coVerify { alertRepository.updateSession(capture(sessionSlot)) }
+        assertEquals(CancelledBy.DURESS, sessionSlot.captured.cancelledBy)
     }
 }

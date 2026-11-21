@@ -119,6 +119,8 @@ class TriggerManager @Inject constructor(
                 "TEST MODE: ${event.level} fired via ${event.source}! (No real alerts sent)",
                 Toast.LENGTH_LONG
             ).show()
+        } else {
+            com.safeguard.app.service.AlertForegroundService.startAlert(context, event.level)
         }
 
         _triggerEvents.tryEmit(event)

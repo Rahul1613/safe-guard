@@ -76,6 +76,7 @@ fun HomeScreen(
     onNavigateToFixPermissions: () -> Unit,
     onNavigateToCountdown: () -> Unit,
     onNavigateToAlertLogs: () -> Unit,
+    onNavigateToLevel2Emergency: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -97,7 +98,9 @@ fun HomeScreen(
         uiState.lastTriggerFired?.let { message ->
             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
             viewModel.clearTriggerFeedback()
-            if (message.contains("LEVEL_1")) {
+            if (message.contains("LEVEL_2")) {
+                onNavigateToLevel2Emergency()
+            } else if (message.contains("LEVEL_1")) {
                 onNavigateToCountdown()
             }
         }
