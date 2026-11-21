@@ -15,6 +15,7 @@ data class Settings(
     val lowBatteryPercent: Int = 5,
     val safeNotifyOnCancel: Boolean = true,
     val language: String = "en",
+    val userName: String = "User",
     val silentMode: Boolean = false,
     val isOnboardingCompleted: Boolean = false,
     val testMode: Boolean = false

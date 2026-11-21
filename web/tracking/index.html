@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SafeGuard - Live Emergency Tracking</title>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        body, html { height: 100%; width: 100%; font-family: 'Inter', -apple-system, sans-serif; background: #121212; color: #FFFFFF; overflow: hidden; }
+
+        #map { height: 100%; width: 100%; position: absolute; top: 0; left: 0; z-index: 1; }
+
+        /* Top Header Bar */
+        .top-bar {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            right: 16px;
+            z-index: 1000;
+            background: rgba(24, 24, 27, 0.92);
+            backdrop-filter: blur(12px);
+            border-radius: 16px;
+            padding: 12px 16px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .header-info { display: flex; align-items: center; gap: 12px; }
+        .pulse-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #22C55E;
+            box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+            animation: pulse-green 2s infinite;
+        }
+        .pulse-indicator.emergency {
+            background: #EF4444;
+            box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+            animation: pulse-red 1.2s infinite;
+        }
+        .pulse-indicator.ended {
+            background: #9CA3AF;
+            animation: none;
+            box-shadow: none;
+        }
+        @keyframes pulse-green {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+        }
+        @keyframes pulse-red {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.8); }
+            70% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        .title-text { font-size: 15px; font-weight: 700; letter-spacing: -0.2px; }
+        .sub-text { font-size: 11px; color: #9CA3AF; }
+        .badge {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 20px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+        .badge-l1 { background: rgba(249, 115, 22, 0.2); color: #FB923C; border: 1px solid rgba(249, 115, 22, 0.35); }
+        .badge-l2 { background: rgba(239, 68, 68, 0.2); color: #F87171; border: 1px solid rgba(239, 68, 68, 0.4); animation: pulse-border 1.5s infinite; }
+        .badge-ended { background: rgba(156, 163, 175, 0.2); color: #D1D5DB; border: 1px solid rgba(156, 163, 175, 0.3); }
+
+        /* Stale / Alert Banner */
+        .stale-banner {
+            position: absolute;
+            top: 76px;
+            left: 16px;
+            right: 16px;
+            z-index: 1000;
+            background: #DC2626;
+            color: #FFFFFF;
+            padding: 10px 14px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            display: none;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+            text-align: center;
+        }
+
+        /* Bottom Telemetry HUD */
+        .hud-card {
+            position: absolute;
+            bottom: 20px;
+            left: 16px;
+            right: 16px;
+            z-index: 1000;
+            background: rgba(24, 24, 27, 0.94);
+            backdrop-filter: blur(14px);
+            border-radius: 20px;
+            padding: 16px 20px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+        }
+        .telemetry-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 14px;
+            text-align: center;
+        }
+        .telemetry-item { background: rgba(39, 39, 42, 0.6); padding: 8px 4px; border-radius: 12px; }
+        .telemetry-label { font-size: 10px; font-weight: 600; color: #A1A1AA; text-transform: uppercase; margin-bottom: 2px; }
+        .telemetry-val { font-size: 14px; font-weight: 700; color: #FAFAFA; }
+
+        .actions-row { display: flex; gap: 10px; }
+        .action-btn {
+            flex: 1;
+            padding: 12px;
+            border-radius: 12px;
+            border: none;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+        .btn-call { background: #DC2626; color: white; }
+        .btn-call:hover { background: #B91C1C; }
+        .btn-maps { background: #27272A; color: #FAFAFA; border: 1px solid rgba(255, 255, 255, 0.15); }
+        .btn-maps:hover { background: #3F3F46; }
+
+        /* Token Input Modal if no token in URL */
+        #token-prompt {
+            position: absolute;
+            inset: 0;
+            z-index: 2000;
+            background: rgba(9, 9, 11, 0.95);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+        .token-box {
+            background: #18181B;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 28px;
+            border-radius: 20px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+        }
+        .token-input {
+            width: 100%;
+            padding: 12px 14px;
+            margin: 16px 0;
+            border-radius: 10px;
+            border: 1px solid #3F3F46;
+            background: #27272A;
+            color: white;
+            font-size: 15px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="map"></div>
+
+    <!-- Top Bar -->
+    <div class="top-bar">
+        <div class="header-info">
+            <div id="status-pulse" class="pulse-indicator"></div>
+            <div>
+                <div id="user-name" class="title-text">SafeGuard Active Alert</div>
+                <div id="last-updated" class="sub-text">Waiting for location fix…</div>
+            </div>
+        </div>
+        <div id="alert-badge" class="badge badge-l1">LEVEL 1</div>
+    </div>
+
+    <!-- Stale Warning Banner -->
+    <div id="stale-banner" class="stale-banner">
+        ⚠️ No updates received for over 30 minutes. Device may be offline or out of battery.
+    </div>
+
+    <!-- Bottom HUD -->
+    <div class="hud-card">
+        <div class="telemetry-grid">
+            <div class="telemetry-item">
+                <div class="telemetry-label">Battery</div>
+                <div id="hud-battery" class="telemetry-val">--%</div>
+            </div>
+            <div class="telemetry-item">
+                <div class="telemetry-label">Speed</div>
+                <div id="hud-speed" class="telemetry-val">-- km/h</div>
+            </div>
+            <div class="telemetry-item">
+                <div class="telemetry-label">Accuracy</div>
+                <div id="hud-accuracy" class="telemetry-val">-- m</div>
+            </div>
+            <div class="telemetry-item">
+                <div class="telemetry-label">Status</div>
+                <div id="hud-status" class="telemetry-val" style="color: #4ADE80;">ACTIVE</div>
+            </div>
+        </div>
+        <div class="actions-row">
+            <a id="btn-call-police" href="tel:112" class="action-btn btn-call">
+                📞 Call Police (112)
+            </a>
+            <a id="btn-open-maps" href="#" target="_blank" class="action-btn btn-maps">
+                📍 Open in Google Maps
+            </a>
+        </div>
+    </div>
+
+    <!-- Token Entry Prompt (shown only if link is bare) -->
+    <div id="token-prompt">
+        <div class="token-box">
+            <h2 style="margin-bottom: 8px;">SafeGuard Tracking</h2>
+            <p style="font-size: 13px; color: #A1A1AA;">Enter the tracking token from your emergency SMS.</p>
+            <input id="token-input" type="text" class="token-input" placeholder="e.g. jA8s_2kL90p..." />
+            <button id="btn-submit-token" class="action-btn btn-call" style="width: 100%;">Track Session</button>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <!-- Firebase SDK (Compat for simple static CDN integration) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+    <script>
+        // 1. Firebase Spark Config (Replace with project credentials or runtime config)
+        const firebaseConfig = {
+            apiKey: "AIzaSyDummyKeyForLiveTrackingClient",
+            authDomain: "safeguard-app.firebaseapp.com",
+            projectId: "safeguard-app",
+            storageBucket: "safeguard-app.appspot.com",
+            messagingSenderId: "1234567890",
+            appId: "1:1234567890:web:abcdef"
+        };
+
+        let db = null;
+        try {
+            firebase.initializeApp(firebaseConfig);
+            db = firebase.firestore();
+        } catch (e) {
+            console.warn("Firebase initialization notice:", e.message);
+        }
+
+        // 2. Leaflet Map Setup
+        const map = L.map('map', {
+            zoomControl: false,
+            attributionControl: false
+        }).setView([28.6139, 77.2090], 15);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19
+        }).addTo(map);
+
+        L.control.zoom({ position: 'topright' }).addTo(map);
+
+        // Marker & Accuracy Circle & Trail
+        let marker = null;
+        let accuracyCircle = null;
+        let trailPolyline = L.polyline([], {
+            color: '#EF4444',
+            weight: 4,
+            opacity: 0.8,
+            dashArray: '6, 8',
+            lineJoin: 'round'
+        }).addTo(map);
+
+        // Extract session token
+        function getSessionToken() {
+            const pathParts = window.location.pathname.split('/').filter(p => p.length > 0);
+            if (pathParts.length >= 2 && pathParts[pathParts.length - 2] === 't') {
+                return pathParts[pathParts.length - 1];
+            }
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get('token') || urlParams.get('t') || window.location.hash.replace('#', '') || null;
+        }
+
+        const token = getSessionToken();
+
+        if (!token) {
+            document.getElementById('token-prompt').style.display = 'flex';
+            document.getElementById('btn-submit-token').onclick = () => {
+                const val = document.getElementById('token-input').value.trim();
+                if (val) {
+                    window.location.search = `?token=${val}`;
+                }
+            };
+        } else {
+            listenToSession(token);
+        }
+
+        let lastTimestampMs = Date.now();
+
+        function listenToSession(sessionToken) {
+            if (!db) {
+                console.error("Firestore not initialized");
+                return;
+            }
+
+            db.collection("sessions").doc(sessionToken)
+                .onSnapshot((doc) => {
+                    if (!doc.exists) {
+                        document.getElementById('last-updated').innerText = "Session not found or expired";
+                        return;
+                    }
+                    const data = doc.data();
+                    renderSessionData(data);
+                }, (error) => {
+                    console.error("Error listening to session:", error);
+                    document.getElementById('last-updated').innerText = "Offline or connecting…";
+                });
+        }
+
+        function renderSessionData(data) {
+            const lat = data.lat;
+            const lng = data.lng;
+            const accuracy = Math.round(data.accuracy || 10);
+            const speedKmh = data.speed ? Math.round(data.speed * 3.6) : 0;
+            const battery = data.battery || 100;
+            const level = data.level || 1;
+            const status = data.status || 'active';
+            const userName = data.userName || "User";
+
+            // Update UI elements
+            document.getElementById('user-name').innerText = `SafeGuard: ${userName}`;
+            document.getElementById('hud-battery').innerText = `${battery}%`;
+            document.getElementById('hud-speed').innerText = `${speedKmh} km/h`;
+            document.getElementById('hud-accuracy').innerText = `±${accuracy}m`;
+
+            // Badge
+            const badge = document.getElementById('alert-badge');
+            const pulse = document.getElementById('status-pulse');
+            if (status === 'ended') {
+                badge.innerText = "ENDED";
+                badge.className = "badge badge-ended";
+                pulse.className = "pulse-indicator ended";
+                document.getElementById('hud-status').innerText = "ENDED";
+                document.getElementById('hud-status').style.color = "#9CA3AF";
+            } else if (level === 2) {
+                badge.innerText = "LEVEL 2: DANGER";
+                badge.className = "badge badge-l2";
+                pulse.className = "pulse-indicator emergency";
+                document.getElementById('hud-status').innerText = "EMERGENCY";
+                document.getElementById('hud-status').style.color = "#EF4444";
+            } else {
+                badge.innerText = "LEVEL 1: UNCOMFORTABLE";
+                badge.className = "badge badge-l1";
+                pulse.className = "pulse-indicator";
+                document.getElementById('hud-status').innerText = "ACTIVE";
+                document.getElementById('hud-status').style.color = "#22C55E";
+            }
+
+            // Google Maps button link
+            if (lat && lng) {
+                document.getElementById('btn-open-maps').href = `https://maps.google.com/?q=${lat},${lng}`;
+                updateMapPosition(lat, lng, accuracy);
+            }
+
+            // Timestamp ticker
+            if (data.updatedAt) {
+                const ts = data.updatedAt.toMillis ? data.updatedAt.toMillis() : Date.now();
+                lastTimestampMs = ts;
+                updateRelativeTime(ts);
+            }
+        }
+
+        function updateMapPosition(lat, lng, accuracy) {
+            const latLng = [lat, lng];
+
+            if (!marker) {
+                const iconHtml = `<div style="background:#EF4444; width:16px; height:16px; border-radius:50%; border:3px solid white; box-shadow:0 0 10px rgba(239,68,68,0.8);"></div>`;
+                const customIcon = L.divIcon({ html: iconHtml, className: '', iconSize: [16, 16], iconAnchor: [8, 8] });
+
+                marker = L.marker(latLng, { icon: customIcon }).addTo(map);
+                accuracyCircle = L.circle(latLng, {
+                    radius: accuracy,
+                    color: '#EF4444',
+                    fillColor: '#EF4444',
+                    fillOpacity: 0.15,
+                    weight: 1.5
+                }).addTo(map);
+
+                map.setView(latLng, 16);
+            } else {
+                marker.setLatLng(latLng);
+                accuracyCircle.setLatLng(latLng);
+                accuracyCircle.setRadius(accuracy);
+                map.panTo(latLng);
+            }
+
+            trailPolyline.addLatLng(latLng);
+        }
+
+        function updateRelativeTime(ts) {
+            const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+            const staleBanner = document.getElementById('stale-banner');
+
+            if (diffSec > 1800) { // 30 mins stale
+                staleBanner.style.display = 'block';
+            } else {
+                staleBanner.style.display = 'none';
+            }
+
+            let text = "Just now";
+            if (diffSec >= 60) {
+                const mins = Math.floor(diffSec / 60);
+                text = `Updated ${mins} min ago`;
+            } else if (diffSec > 5) {
+                text = `Updated ${diffSec}s ago`;
+            }
+            document.getElementById('last-updated').innerText = text;
+        }
+
+        setInterval(() => {
+            if (lastTimestampMs) updateRelativeTime(lastTimestampMs);
+        }, 5000);
+    </script>
+</body>
+</html>

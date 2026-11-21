@@ -38,6 +38,7 @@ class SettingsDataStore @Inject constructor(
         val LOW_BATTERY_PERCENT = intPreferencesKey("low_battery_percent")
         val SAFE_NOTIFY_ON_CANCEL = booleanPreferencesKey("safe_notify_on_cancel")
         val LANGUAGE = stringPreferencesKey("language")
+        val USER_NAME = stringPreferencesKey("user_name")
         val SILENT_MODE = booleanPreferencesKey("silent_mode")
         val IS_ONBOARDING_COMPLETED = booleanPreferencesKey("is_onboarding_completed")
         val TEST_MODE = booleanPreferencesKey("test_mode")
@@ -66,6 +67,7 @@ class SettingsDataStore @Inject constructor(
                 lowBatteryPercent = preferences[PreferencesKeys.LOW_BATTERY_PERCENT] ?: 5,
                 safeNotifyOnCancel = preferences[PreferencesKeys.SAFE_NOTIFY_ON_CANCEL] ?: true,
                 language = preferences[PreferencesKeys.LANGUAGE] ?: "en",
+                userName = preferences[PreferencesKeys.USER_NAME] ?: "User",
                 silentMode = preferences[PreferencesKeys.SILENT_MODE] ?: false,
                 isOnboardingCompleted = preferences[PreferencesKeys.IS_ONBOARDING_COMPLETED] ?: false,
                 testMode = preferences[PreferencesKeys.TEST_MODE] ?: false
@@ -85,6 +87,7 @@ class SettingsDataStore @Inject constructor(
             preferences[PreferencesKeys.LOW_BATTERY_PERCENT] = settings.lowBatteryPercent
             preferences[PreferencesKeys.SAFE_NOTIFY_ON_CANCEL] = settings.safeNotifyOnCancel
             preferences[PreferencesKeys.LANGUAGE] = settings.language
+            preferences[PreferencesKeys.USER_NAME] = settings.userName
             preferences[PreferencesKeys.SILENT_MODE] = settings.silentMode
             preferences[PreferencesKeys.IS_ONBOARDING_COMPLETED] = settings.isOnboardingCompleted
             preferences[PreferencesKeys.TEST_MODE] = settings.testMode

@@ -1,5 +1,6 @@
 package com.safeguard.app.domain.alert
 
+import com.safeguard.app.data.local.battery.BatteryTracker
 import com.safeguard.app.data.local.location.GeoPoint
 import com.safeguard.app.data.local.location.LocationTracker
 import com.safeguard.app.domain.alert.call.CallOrchestrator
@@ -16,6 +17,7 @@ import com.safeguard.app.domain.model.Settings
 import com.safeguard.app.domain.repository.AlertRepository
 import com.safeguard.app.domain.repository.ContactRepository
 import com.safeguard.app.domain.repository.SettingsRepository
+import com.safeguard.app.domain.tracking.FirestoreTracker
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
@@ -42,6 +44,8 @@ class AlertOrchestratorTest {
     private lateinit var sirenPlayer: SirenPlayer
     private lateinit var flashlightStrober: FlashlightStrober
     private lateinit var callOrchestrator: CallOrchestrator
+    private lateinit var batteryTracker: BatteryTracker
+    private lateinit var firestoreTracker: FirestoreTracker
     private lateinit var orchestrator: AlertOrchestrator
 
     private val testContacts = listOf(
@@ -63,12 +67,16 @@ class AlertOrchestratorTest {
         sirenPlayer = mockk(relaxed = true)
         flashlightStrober = mockk(relaxed = true)
         callOrchestrator = mockk(relaxed = true)
+        batteryTracker = mockk(relaxed = true)
+        firestoreTracker = mockk(relaxed = true)
 
         coEvery { contactRepository.getAllContacts() } returns testContacts
+        coEvery { batteryTracker.getBatteryPercentage() } returns 88
         coEvery { settingsRepository.settingsFlow } returns flowOf(
             Settings(
                 presetL1 = "I feel unsafe. Track me.",
                 presetL2 = "EMERGENCY! I need help right now.",
+                userName = "Priya",
                 testMode = false
             )
         )
@@ -86,6 +94,8 @@ class AlertOrchestratorTest {
             sirenPlayer = sirenPlayer,
             flashlightStrober = flashlightStrober,
             callOrchestrator = callOrchestrator,
+            batteryTracker = batteryTracker,
+            firestoreTracker = firestoreTracker,
             dispatcher = testDispatcher
         )
     }
@@ -113,6 +123,9 @@ class AlertOrchestratorTest {
         assertTrue("SMS must include coordinates", capturedMessages.any { it.contains("28.6139,77.209") })
         assertTrue("SMS must include live tracking link", capturedMessages.any { it.contains("https://safeguard-app.web.app/t/") })
         assertTrue("SMS must include preset message", capturedMessages.any { it.contains("I feel unsafe. Track me.") })
+
+        // Live telemetry published to Firestore
+        coVerify { firestoreTracker.publishUpdate(session = match { it.token == session.trackingToken && it.userName == "Priya" && it.battery == 88 }) }
     }
 
     @Test
@@ -192,6 +205,9 @@ class AlertOrchestratorTest {
         coVerify { alertRepository.updateSession(capture(sessionSlot)) }
         assertEquals(CancelledBy.PIN, sessionSlot.captured.cancelledBy)
         assertNotNull(sessionSlot.captured.endedAt)
+
+        // Session ended in Firestore
+        coVerify { firestoreTracker.endSession(token = any()) }
     }
 
     @Test
@@ -203,6 +219,9 @@ class AlertOrchestratorTest {
         verify { sirenPlayer.stopSiren() }
         verify { flashlightStrober.stopStrobe() }
         verify { callOrchestrator.stopSequence() }
+
+        // Duress cancellation must NOT mark session as ended in Firestore so tracking continues covertly
+        coVerify(exactly = 0) { firestoreTracker.endSession(token = any()) }
 
         val capturedMessages = mutableListOf<String>()
         coVerify(atLeast = 1) {

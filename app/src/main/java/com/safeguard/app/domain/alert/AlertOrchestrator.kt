@@ -1,6 +1,7 @@
 package com.safeguard.app.domain.alert
 
 import android.util.Log
+import com.safeguard.app.data.local.battery.BatteryTracker
 import com.safeguard.app.data.local.location.GeoPoint
 import com.safeguard.app.data.local.location.LocationTracker
 import com.safeguard.app.domain.alert.call.CallOrchestrator
@@ -16,6 +17,8 @@ import com.safeguard.app.domain.model.Settings
 import com.safeguard.app.domain.repository.AlertRepository
 import com.safeguard.app.domain.repository.ContactRepository
 import com.safeguard.app.domain.repository.SettingsRepository
+import com.safeguard.app.domain.tracking.FirestoreTracker
+import com.safeguard.app.domain.tracking.LiveTrackingSession
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -44,6 +47,8 @@ class AlertOrchestrator(
     private val sirenPlayer: SirenPlayer? = null,
     private val flashlightStrober: FlashlightStrober? = null,
     private val callOrchestrator: CallOrchestrator? = null,
+    private val batteryTracker: BatteryTracker? = null,
+    private val firestoreTracker: FirestoreTracker? = null,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
     @Inject
@@ -57,7 +62,9 @@ class AlertOrchestrator(
         telegramSender: TelegramSender,
         sirenPlayer: SirenPlayer,
         flashlightStrober: FlashlightStrober,
-        callOrchestrator: CallOrchestrator
+        callOrchestrator: CallOrchestrator,
+        batteryTracker: BatteryTracker,
+        firestoreTracker: FirestoreTracker
     ) : this(
         contactRepository = contactRepository,
         alertRepository = alertRepository,
@@ -69,6 +76,8 @@ class AlertOrchestrator(
         sirenPlayer = sirenPlayer,
         flashlightStrober = flashlightStrober,
         callOrchestrator = callOrchestrator,
+        batteryTracker = batteryTracker,
+        firestoreTracker = firestoreTracker,
         dispatcher = Dispatchers.IO
     )
 
@@ -167,6 +176,27 @@ class AlertOrchestrator(
         val mapsUrl = location?.toMapsUrl() ?: "https://maps.google.com"
         val trackingUrl = "https://safeguard-app.web.app/t/${session.trackingToken}"
 
+        // Publish live telemetry to Firestore
+        if (location != null) {
+            val batteryLevel = batteryTracker?.getBatteryPercentage() ?: 100
+            val liveSession = LiveTrackingSession(
+                token = session.trackingToken,
+                lat = location.latitude,
+                lng = location.longitude,
+                accuracy = location.accuracy ?: 15f,
+                speed = location.speed ?: 0f,
+                battery = batteryLevel,
+                level = if (isLevel2) 2 else 1,
+                status = "active",
+                userName = settings.userName.ifBlank { "User" },
+                startedAt = session.startedAt,
+                updatedAt = System.currentTimeMillis()
+            )
+            scope.launch {
+                firestoreTracker?.publishUpdate(session = liveSession)
+            }
+        }
+
         val messageBody = if (isDuress) {
             "Duress code used - she may be forced to cancel. Treat this as real danger.\nEMERGENCY! I need help right now.\nLive Location: $mapsUrl\nLive Tracking: $trackingUrl"
         } else if (isLevel2) {
@@ -249,6 +279,27 @@ class AlertOrchestrator(
 
                 val freshLoc = locationTracker.getHighAccuracyLocation(5000L)
 
+                // Sync live location and battery to Firestore every 15s
+                if (freshLoc != null) {
+                    val batteryLevel = batteryTracker?.getBatteryPercentage() ?: 100
+                    val liveSession = LiveTrackingSession(
+                        token = session.trackingToken,
+                        lat = freshLoc.latitude,
+                        lng = freshLoc.longitude,
+                        accuracy = freshLoc.accuracy ?: 15f,
+                        speed = freshLoc.speed ?: 0f,
+                        battery = batteryLevel,
+                        level = if (session.level == AlertLevel.LEVEL_2) 2 else 1,
+                        status = "active",
+                        userName = settings.userName.ifBlank { "User" },
+                        startedAt = session.startedAt,
+                        updatedAt = System.currentTimeMillis()
+                    )
+                    launch {
+                        firestoreTracker?.publishUpdate(session = liveSession)
+                    }
+                }
+
                 // Every 2 minutes (8 * 15s) send fresh SMS update
                 if (counter % 8 == 0 && freshLoc != null) {
                     val updateMsg = "SafeGuard Update: Current location: ${freshLoc.toMapsUrl()}"
@@ -305,6 +356,11 @@ class AlertOrchestrator(
             // Normal PIN cancellation: stop periodic updates, notify contacts user is safe
             periodicJob?.cancel()
             periodicJob = null
+
+            // Mark session as ended in Firestore
+            launch {
+                firestoreTracker?.endSession(token = current.trackingToken)
+            }
 
             val safeMessage = "SafeGuard: I am safe now. The emergency alert has been cancelled."
             contacts.forEach { contact ->

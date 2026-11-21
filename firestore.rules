@@ -1,0 +1,82 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================================================
+    // Core Helper Functions
+    // =========================================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isNumber(val) {
+      return val is int || val is float;
+    }
+
+    // =========================================================================
+    // Domain Validator: Sessions Collection
+    // =========================================================================
+
+    function isValidSession(data) {
+      return data.keys().hasOnly([
+          'lat', 'lng', 'accuracy', 'speed', 'battery',
+          'level', 'status', 'updatedAt', 'userName', 'ownerUid', 'startedAt'
+        ])
+        && data.ownerUid is string && data.ownerUid.size() > 0 && data.ownerUid.size() <= 128
+        && data.status is string && data.status in ['active', 'ended']
+        && data.level is int && data.level in [1, 2]
+        && (!('lat' in data) || (isNumber(data.lat) && data.lat >= -90 && data.lat <= 90))
+        && (!('lng' in data) || (isNumber(data.lng) && data.lng >= -180 && data.lng <= 180))
+        && (!('accuracy' in data) || (isNumber(data.accuracy) && data.accuracy >= 0))
+        && (!('speed' in data) || (isNumber(data.speed) && data.speed >= 0))
+        && (!('battery' in data) || (isNumber(data.battery) && data.battery >= 0 && data.battery <= 100))
+        && (!('userName' in data) || (data.userName is string && data.userName.size() <= 100))
+        && (!('updatedAt' in data) || data.updatedAt is timestamp)
+        && (!('startedAt' in data) || data.startedAt is int || data.startedAt is timestamp);
+    }
+
+    // =========================================================================
+    // Emergency Live Tracking Sessions
+    // Collection: sessions/{token}
+    // =========================================================================
+
+    match /sessions/{token} {
+      // Direct document lookup (get) is public so emergency contacts can view
+      // the live tracking page using the unguessable 128-bit session token link.
+      allow get: if true;
+
+      // Listing or querying the collection is strictly denied to prevent enumeration.
+      allow list: if false;
+
+      // Only authenticated users can create their own session.
+      allow create: if isAuthenticated()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.status in ['active', 'ended']
+        && request.resource.data.level in [1, 2]
+        && isValidSession(request.resource.data);
+
+      // Only the session owner can update telemetry or end the session;
+      // ownership is immutable.
+      allow update: if isAuthenticated()
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.status in ['active', 'ended']
+        && request.resource.data.level in [1, 2]
+        && isValidSession(request.resource.data);
+
+      // Emergency session audit logs cannot be deleted from the client.
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // Default Deny Root Fallback
+    // =========================================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
