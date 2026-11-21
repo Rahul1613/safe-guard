@@ -128,6 +128,7 @@
     <!-- Quick Tiles -->
     <string name="tile_fake_call">Fake Call</string>
     <string name="tile_safe_walk">Safe Walk</string>
+    <string name="tile_checkin">Check-in</string>
     <string name="tile_nearby">Nearby Help</string>
     <string name="tile_helplines">Helplines</string>
 
@@ -198,4 +199,44 @@
     <string name="level2_call_police">100 - Police</string>
     <string name="level2_call_women_helpline">1091 - Women Helpline</string>
     <string name="level2_call_national_emergency">112 - National Emergency</string>
+
+    <!-- Phase 7: Fake Incoming Call -->
+    <string name="fake_call_title">Fake Incoming Call</string>
+    <string name="fake_call_default_name">Dad</string>
+    <string name="fake_call_default_phone">+91 98765 43210</string>
+    <string name="fake_call_incoming_label">Incoming call…</string>
+    <string name="fake_call_active_label">Connected</string>
+    <string name="fake_call_answer">Answer</string>
+    <string name="fake_call_decline">Decline</string>
+    <string name="fake_call_end">End Call</string>
+    <string name="fake_call_mute">Mute</string>
+    <string name="fake_call_keypad">Keypad</string>
+    <string name="fake_call_speaker">Speaker</string>
+    <string name="fake_call_schedule_title">Schedule Fake Call</string>
+    <string name="fake_call_now">Trigger Now</string>
+    <string name="fake_call_15s">In 15 seconds</string>
+    <string name="fake_call_30s">In 30 seconds</string>
+    <string name="fake_call_1m">In 1 minute</string>
+    <string name="fake_call_5m">In 5 minutes</string>
+
+    <!-- Phase 7: Safe Walk Timer -->
+    <string name="safewalk_title">Safe Walk Timer</string>
+    <string name="safewalk_subtitle">Set a timer while travelling alone. If you do not enter your PIN before it expires, Level 2 alert activates automatically.</string>
+    <string name="safewalk_duration_label">Select Duration</string>
+    <string name="safewalk_start_button">Start Safe Walk</string>
+    <string name="safewalk_active_title">Safe Walk in Progress</string>
+    <string name="safewalk_notification_title">Safe Walk Active</string>
+    <string name="safewalk_notification_text">%1$s remaining. Tap to check in safely.</string>
+    <string name="safewalk_btn_safe">I\'m Safe (Enter PIN)</string>
+    <string name="safewalk_challenge_title">⚠️ Safe Walk Expired!</string>
+    <string name="safewalk_challenge_desc">Enter your PIN within %1$d seconds or Level 2 emergency sirens and calls will activate!</string>
+    <string name="safewalk_challenge_escalating">Escalating to Level 2 emergency…</string>
+
+    <!-- Phase 7: Low Battery & Check-in -->
+    <string name="low_battery_sms_template">SafeGuard Alert: My phone battery is down to %1$d%%. My last known location is: %2$s</string>
+    <string name="checkin_title">Safety Check-in</string>
+    <string name="checkin_prompt">Are you safe? Please confirm your check-in.</string>
+    <string name="checkin_btn_safe">I\'m Safe</string>
+    <string name="checkin_escalation_warning">If not confirmed within 10 minutes, a Level 1 alert will be sent.</string>
+    <string name="checkin_scheduled_toast">Check-in reminder scheduled for %1$d minutes.</string>
 </resources>

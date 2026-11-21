@@ -37,6 +37,7 @@
     <!-- Persistence & Auto-Restart -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
     <application
         android:name=".SafeGuardApp"
@@ -135,6 +136,44 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/safeguard_widget_info" />
+        </receiver>
+
+        <!-- Phase 7: Fake Incoming Call Activity -->
+        <activity
+            android:name=".ui.fakecall.FakeCallActivity"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:theme="@style/Theme.SafeGuard" />
+
+        <!-- Phase 7: Safe Walk Background Service -->
+        <service
+            android:name=".service.SafeWalkService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="location" />
+
+        <!-- Phase 7: Battery Receiver -->
+        <receiver
+            android:name=".receiver.BatteryReceiver"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BATTERY_LOW" />
+                <action android:name="android.intent.action.BATTERY_OKAY" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Phase 7: Check-in Reminder Receiver -->
+        <receiver
+            android:name=".receiver.CheckInReceiver"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.safeguard.app.ACTION_CHECK_IN_REMINDER" />
+                <action android:name="com.safeguard.app.ACTION_CHECK_IN_SAFE" />
+                <action android:name="com.safeguard.app.ACTION_CHECK_IN_TIMEOUT" />
+            </intent-filter>
         </receiver>
 
     </application>

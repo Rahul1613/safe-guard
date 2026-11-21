@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.safeguard.app.data.local.security.PermissionManager
 import com.safeguard.app.domain.alert.SelfCheckStatus
 import com.safeguard.app.domain.alert.SystemSelfCheck
+import com.safeguard.app.domain.checkin.CheckInScheduler
+import com.safeguard.app.domain.fakecall.FakeCallScheduler
 import com.safeguard.app.domain.model.AlertLevel
 import com.safeguard.app.domain.model.Settings
 import com.safeguard.app.domain.repository.ContactRepository
@@ -26,7 +28,9 @@ import javax.inject.Inject
 data class HomeUiState(
     val selfCheckStatus: SelfCheckStatus? = null,
     val isProtectionActive: Boolean = false,
-    val lastTriggerFired: String? = null
+    val lastTriggerFired: String? = null,
+    val isFakeCallDialogVisible: Boolean = false,
+    val isCheckInDialogVisible: Boolean = false
 )
 
 @HiltViewModel
@@ -36,7 +40,9 @@ class HomeViewModel @Inject constructor(
     private val systemSelfCheck: SystemSelfCheck,
     private val contactRepository: ContactRepository,
     private val settingsRepository: SettingsRepository,
-    private val triggerManager: TriggerManager
+    private val triggerManager: TriggerManager,
+    private val fakeCallScheduler: FakeCallScheduler,
+    private val checkInScheduler: CheckInScheduler
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -103,5 +109,23 @@ class HomeViewModel @Inject constructor(
 
     fun clearTriggerFeedback() {
         _uiState.value = _uiState.value.copy(lastTriggerFired = null)
+    }
+
+    fun showFakeCallDialog(show: Boolean) {
+        _uiState.value = _uiState.value.copy(isFakeCallDialogVisible = show)
+    }
+
+    fun showCheckInDialog(show: Boolean) {
+        _uiState.value = _uiState.value.copy(isCheckInDialogVisible = show)
+    }
+
+    fun triggerFakeCall(delaySeconds: Int, callerName: String = "Dad", callerPhone: String = "+91 98765 43210") {
+        fakeCallScheduler.scheduleCall(delaySeconds, callerName, callerPhone)
+        _uiState.value = _uiState.value.copy(isFakeCallDialogVisible = false)
+    }
+
+    fun scheduleCheckIn(minutes: Int) {
+        checkInScheduler.scheduleCheckIn(minutes)
+        _uiState.value = _uiState.value.copy(isCheckInDialogVisible = false)
     }
 }

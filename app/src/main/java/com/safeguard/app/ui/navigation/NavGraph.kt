@@ -21,6 +21,8 @@ import com.safeguard.app.ui.onboarding.OnboardingViewModel
 import com.safeguard.app.ui.onboarding.screens.BrandGuideScreen
 import com.safeguard.app.ui.onboarding.screens.PermissionWizardScreen
 import com.safeguard.app.ui.onboarding.screens.TriggerSelfTestScreen
+import com.safeguard.app.ui.safewalk.SafeWalkScreen
+import com.safeguard.app.ui.safewalk.SafeWalkViewModel
 import com.safeguard.app.ui.settings.SettingsScreen
 import com.safeguard.app.ui.settings.SettingsViewModel
 
@@ -34,6 +36,7 @@ object Destinations {
     const val COUNTDOWN = "countdown"
     const val ALERT_LOGS = "alert_logs"
     const val LEVEL_2_EMERGENCY = "level_2_emergency"
+    const val SAFE_WALK = "safe_walk"
 }
 
 @Composable
@@ -71,7 +74,8 @@ fun SafeGuardNavGraph(
                 onNavigateToFixPermissions = { navController.navigate(Destinations.PERMISSION_WIZARD) },
                 onNavigateToCountdown = { navController.navigate(Destinations.COUNTDOWN) },
                 onNavigateToAlertLogs = { navController.navigate(Destinations.ALERT_LOGS) },
-                onNavigateToLevel2Emergency = { navController.navigate(Destinations.LEVEL_2_EMERGENCY) }
+                onNavigateToLevel2Emergency = { navController.navigate(Destinations.LEVEL_2_EMERGENCY) },
+                onNavigateToSafeWalk = { navController.navigate(Destinations.SAFE_WALK) }
             )
         }
 
@@ -92,6 +96,19 @@ fun SafeGuardNavGraph(
                 onAlertCancelled = {
                     navController.navigate(Destinations.HOME) {
                         popUpTo(Destinations.HOME) { inclusive = true }
+                    }
+                }
+            )
+        }
+
+        composable(Destinations.SAFE_WALK) {
+            val viewModel: SafeWalkViewModel = hiltViewModel()
+            SafeWalkScreen(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() },
+                onEscalatedToLevel2 = {
+                    navController.navigate(Destinations.LEVEL_2_EMERGENCY) {
+                        popUpTo(Destinations.HOME)
                     }
                 }
             )

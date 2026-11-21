@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
 import androidx.compose.material.icons.automirrored.filled.PhoneMissed
+import androidx.compose.material.icons.filled.Alarm
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Error
@@ -33,16 +34,20 @@ import androidx.compose.material.icons.filled.PhoneInTalk
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -50,6 +55,10 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -77,6 +86,7 @@ fun HomeScreen(
     onNavigateToCountdown: () -> Unit,
     onNavigateToAlertLogs: () -> Unit,
     onNavigateToLevel2Emergency: () -> Unit = {},
+    onNavigateToSafeWalk: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -217,7 +227,7 @@ fun HomeScreen(
 
             Spacer(modifier = Modifier.height(28.dp))
 
-            // Quick Tiles (Fake Call, Safe Walk, Nearby, Helplines)
+            // Quick Tiles (Fake Call, Safe Walk, Check-in, Nearby Help)
             Text(
                 text = "Quick Safety Tools",
                 style = MaterialTheme.typography.titleMedium,
@@ -228,42 +238,63 @@ fun HomeScreen(
                     .padding(bottom = 12.dp)
             )
 
-            Row(
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                QuickTile(
-                    title = stringResource(R.string.tile_fake_call),
-                    icon = Icons.AutoMirrored.Filled.PhoneMissed,
-                    iconBg = Color(0xFFE3F2FD),
-                    iconColor = Color(0xFF1976D2),
-                    modifier = Modifier.weight(1f),
-                    onClick = {
-                        Toast.makeText(context, "Fake Call tool ready (Phase 7)", Toast.LENGTH_SHORT).show()
-                    }
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    QuickTile(
+                        title = stringResource(R.string.tile_fake_call),
+                        icon = Icons.AutoMirrored.Filled.PhoneMissed,
+                        iconBg = Color(0xFFE3F2FD),
+                        iconColor = Color(0xFF1976D2),
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            viewModel.showFakeCallDialog(true)
+                        }
+                    )
 
-                QuickTile(
-                    title = stringResource(R.string.tile_safe_walk),
-                    icon = Icons.AutoMirrored.Filled.DirectionsWalk,
-                    iconBg = Color(0xFFFFF3E0),
-                    iconColor = EmergencyOrange,
-                    modifier = Modifier.weight(1f),
-                    onClick = {
-                        Toast.makeText(context, "Safe Walk timer ready (Phase 7)", Toast.LENGTH_SHORT).show()
-                    }
-                )
+                    QuickTile(
+                        title = stringResource(R.string.tile_safe_walk),
+                        icon = Icons.AutoMirrored.Filled.DirectionsWalk,
+                        iconBg = Color(0xFFFFF3E0),
+                        iconColor = EmergencyOrange,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            onNavigateToSafeWalk()
+                        }
+                    )
+                }
 
-                QuickTile(
-                    title = stringResource(R.string.tile_nearby),
-                    icon = Icons.Default.LocationOn,
-                    iconBg = SafeGreenLight,
-                    iconColor = SafeGreen,
-                    modifier = Modifier.weight(1f),
-                    onClick = {
-                        Toast.makeText(context, "Nearby Help map ready (Phase 9)", Toast.LENGTH_SHORT).show()
-                    }
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    QuickTile(
+                        title = stringResource(R.string.tile_checkin),
+                        icon = Icons.Default.Alarm,
+                        iconBg = Color(0xFFEDE7F6),
+                        iconColor = Color(0xFF673AB7),
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            viewModel.showCheckInDialog(true)
+                        }
+                    )
+
+                    QuickTile(
+                        title = stringResource(R.string.tile_nearby),
+                        icon = Icons.Default.LocationOn,
+                        iconBg = SafeGreenLight,
+                        iconColor = SafeGreen,
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            Toast.makeText(context, "Nearby Help map ready (Phase 9)", Toast.LENGTH_SHORT).show()
+                        }
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -304,6 +335,25 @@ fun HomeScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
         }
+    }
+
+    if (uiState.isFakeCallDialogVisible) {
+        FakeCallSchedulerDialog(
+            onDismiss = { viewModel.showFakeCallDialog(false) },
+            onConfirm = { delaySeconds, name, phone ->
+                viewModel.triggerFakeCall(delaySeconds, name, phone)
+            }
+        )
+    }
+
+    if (uiState.isCheckInDialogVisible) {
+        CheckInSchedulerDialog(
+            onDismiss = { viewModel.showCheckInDialog(false) },
+            onConfirm = { minutes ->
+                viewModel.scheduleCheckIn(minutes)
+                Toast.makeText(context, context.getString(R.string.checkin_scheduled_toast, minutes), Toast.LENGTH_SHORT).show()
+            }
+        )
     }
 }
 
@@ -460,4 +510,118 @@ private fun dialNumber(context: android.content.Context, number: String) {
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
     context.startActivity(intent)
+}
+
+@Composable
+private fun FakeCallSchedulerDialog(
+    onDismiss: () -> Unit,
+    onConfirm: (delaySeconds: Int, name: String, phone: String) -> Unit
+) {
+    var selectedDelay by remember { mutableIntStateOf(0) }
+    var callerName by remember { mutableStateOf("Dad") }
+    var callerPhone by remember { mutableStateOf("+91 98765 43210") }
+
+    val delays = listOf(
+        0 to stringResource(R.string.fake_call_now),
+        15 to stringResource(R.string.fake_call_15s),
+        30 to stringResource(R.string.fake_call_30s),
+        60 to stringResource(R.string.fake_call_1m),
+        300 to stringResource(R.string.fake_call_5m)
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.fake_call_schedule_title), fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedTextField(
+                    value = callerName,
+                    onValueChange = { callerName = it },
+                    label = { Text("Caller Name") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = callerPhone,
+                    onValueChange = { callerPhone = it },
+                    label = { Text("Caller Phone") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    text = "When should it ring?",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    delays.forEach { (seconds, label) ->
+                        FilterChip(
+                            selected = selectedDelay == seconds,
+                            onClick = { selectedDelay = seconds },
+                            label = { Text(label) },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onConfirm(selectedDelay, callerName.ifBlank { "Dad" }, callerPhone.ifBlank { "+91 98765 43210" }) }) {
+                Text("Schedule")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
+}
+
+@Composable
+private fun CheckInSchedulerDialog(
+    onDismiss: () -> Unit,
+    onConfirm: (minutes: Int) -> Unit
+) {
+    var selectedMinutes by remember { mutableIntStateOf(15) }
+
+    val options = listOf(
+        15 to "15 minutes",
+        30 to "30 minutes",
+        60 to "1 hour",
+        120 to "2 hours"
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.checkin_title), fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(R.string.checkin_escalation_warning),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                options.forEach { (minutes, label) ->
+                    FilterChip(
+                        selected = selectedMinutes == minutes,
+                        onClick = { selectedMinutes = minutes },
+                        label = { Text(label) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onConfirm(selectedMinutes) }) {
+                Text("Start Timer")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
 }
