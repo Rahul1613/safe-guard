@@ -20,6 +20,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.util.Log
+import android.view.KeyEvent
 import androidx.core.app.NotificationCompat
 import com.safeguard.app.MainActivity
 import com.safeguard.app.R
@@ -133,19 +134,45 @@ class GuardForegroundService : Service(), SensorEventListener {
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
 
-    // --- MediaSession Fallback for Screen-Off Volume Key Control ---
+    // --- Bluetooth Earbuds & Headset Button Listener via MediaSession ---
     private fun setupMediaSessionFallback() {
         try {
             mediaSession = MediaSession(this, "SafeGuardMediaSession").apply {
                 setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS or MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS)
                 setPlaybackState(
                     PlaybackState.Builder()
-                        .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE)
+                        .setActions(
+                            PlaybackState.ACTION_PLAY or
+                            PlaybackState.ACTION_PAUSE or
+                            PlaybackState.ACTION_PLAY_PAUSE or
+                            PlaybackState.ACTION_SKIP_TO_NEXT or
+                            PlaybackState.ACTION_SKIP_TO_PREVIOUS or
+                            PlaybackState.ACTION_FAST_FORWARD or
+                            PlaybackState.ACTION_REWIND
+                        )
                         .setState(PlaybackState.STATE_PLAYING, 0, 1.0f)
                         .build()
                 )
+                setCallback(object : MediaSession.Callback() {
+                    override fun onMediaButtonEvent(mediaButtonIntent: Intent): Boolean {
+                        val keyEvent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT, KeyEvent::class.java)
+                        } else {
+                            @Suppress("DEPRECATION")
+                            mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT)
+                        }
+
+                        if (keyEvent?.action == KeyEvent.ACTION_DOWN) {
+                            Log.i(TAG, "Bluetooth earbud/earpod button pressed: keyCode=${keyEvent.keyCode}")
+                            triggerManager.onTriggerInput(source = TriggerSource.BLUETOOTH_BUTTON)
+                            return true
+                        }
+                        return super.onMediaButtonEvent(mediaButtonIntent)
+                    }
+                })
                 isActive = true
             }
+            Log.i(TAG, "MediaSession active for Bluetooth earbud / headset emergency triggers.")
         } catch (e: Exception) {
             Log.w(TAG, "Failed to initialize MediaSession fallback: ${e.message}")
         }

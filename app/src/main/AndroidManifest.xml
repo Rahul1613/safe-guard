@@ -95,6 +95,16 @@
             </intent-filter>
         </receiver>
 
+        <!-- Bluetooth Earbud & Headset Media Button Receiver -->
+        <receiver
+            android:name=".receiver.BluetoothMediaButtonReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter android:priority="1000">
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
+
         <!-- Active Alert Foreground Service -->
         <service
             android:name=".service.AlertForegroundService"

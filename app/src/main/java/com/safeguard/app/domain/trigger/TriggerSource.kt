@@ -8,5 +8,6 @@ enum class TriggerSource {
     SHAKE,
     WIDGET,
     TILE,
-    IN_APP
+    IN_APP,
+    BLUETOOTH_BUTTON
 }
