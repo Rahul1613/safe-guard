@@ -71,10 +71,10 @@ class AlertForegroundService : Service() {
 
         scope.launch {
             Log.i(TAG, "AlertForegroundService active for level $level (duress=$isDuress)")
-            if (level == AlertLevel.LEVEL_2) {
-                alertOrchestrator.startLevel2Alert(isDuress = isDuress)
-            } else {
-                alertOrchestrator.startLevel1Alert(isDuress = isDuress)
+            when (level) {
+                AlertLevel.LEVEL_2 -> alertOrchestrator.startLevel2Alert(isDuress = isDuress)
+                AlertLevel.FAST_CALL -> alertOrchestrator.startFastCall()
+                else -> alertOrchestrator.startLevel1Alert(isDuress = isDuress)
             }
         }
 
@@ -124,9 +124,21 @@ class AlertForegroundService : Service() {
     }
 
     private fun buildOngoingAlertNotification(level: AlertLevel = AlertLevel.LEVEL_1): Notification {
-        val destination = if (level == AlertLevel.LEVEL_2) "level_2_emergency" else "countdown"
-        val title = if (level == AlertLevel.LEVEL_2) "🚨 EMERGENCY ALERT (LEVEL 2)" else "Emergency Alert Active"
-        val text = if (level == AlertLevel.LEVEL_2) "Siren, strobe, and emergency calling active" else "Transmitting live location and notifying contacts"
+        val destination = when (level) {
+            AlertLevel.LEVEL_2 -> "level_2_emergency"
+            AlertLevel.FAST_CALL -> "home"
+            else -> "countdown"
+        }
+        val title = when (level) {
+            AlertLevel.LEVEL_2 -> "🚨 EMERGENCY ALERT (LEVEL 2)"
+            AlertLevel.FAST_CALL -> "📞 Emergency Fast Call Active"
+            else -> "Emergency Alert Active"
+        }
+        val text = when (level) {
+            AlertLevel.LEVEL_2 -> "Siren, strobe, and emergency calling active"
+            AlertLevel.FAST_CALL -> "Calling family members and emergency contacts"
+            else -> "Transmitting live location and notifying contacts"
+        }
 
         val fullScreenIntent = Intent(this, MainActivity::class.java).apply {
             putExtra("navigate_to", destination)

@@ -27,6 +27,7 @@ import com.safeguard.app.ui.onboarding.screens.PermissionWizardScreen
 import com.safeguard.app.ui.onboarding.screens.TriggerSelfTestScreen
 import com.safeguard.app.ui.safewalk.SafeWalkScreen
 import com.safeguard.app.ui.safewalk.SafeWalkViewModel
+import com.safeguard.app.ui.settings.ManageContactsScreen
 import com.safeguard.app.ui.settings.SettingsScreen
 import com.safeguard.app.ui.settings.SettingsViewModel
 
@@ -43,6 +44,7 @@ object Destinations {
     const val SAFE_WALK = "safe_walk"
     const val NEARBY_HELP = "nearby_help"
     const val CAB_PLATE_OCR = "cab_plate_ocr"
+    const val MANAGE_CONTACTS = "manage_contacts"
 }
 
 @Composable
@@ -151,8 +153,17 @@ fun SafeGuardNavGraph(
             SettingsScreen(
                 viewModel = viewModel,
                 onNavigateBack = { navController.popBackStack() },
+                onNavigateToContacts = { navController.navigate(Destinations.MANAGE_CONTACTS) },
                 onNavigateToBrandGuide = { navController.navigate(Destinations.BRAND_GUIDE) },
                 onNavigateToSelfTest = { navController.navigate(Destinations.SELF_TEST) }
+            )
+        }
+
+        composable(Destinations.MANAGE_CONTACTS) {
+            val viewModel: SettingsViewModel = hiltViewModel()
+            ManageContactsScreen(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() }
             )
         }
 

@@ -136,6 +136,9 @@ fun OnboardingScreen(
                         },
                         onDeleteContact = { contact ->
                             viewModel.deleteContact(contact)
+                        },
+                        onEditContact = { contact ->
+                            viewModel.updateContact(contact)
                         }
                     )
                     2 -> PresetMessagesScreen(

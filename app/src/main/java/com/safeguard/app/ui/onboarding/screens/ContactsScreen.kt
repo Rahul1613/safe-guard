@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.AlertDialog
@@ -52,9 +53,11 @@ fun ContactsScreen(
     contacts: List<Contact>,
     onAddContact: (name: String, phone: String, telegramId: String?) -> Boolean,
     onDeleteContact: (Contact) -> Unit,
+    onEditContact: (Contact) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
+    var contactToEdit by remember { mutableStateOf<Contact?>(null) }
 
     Column(
         modifier = modifier
@@ -77,8 +80,8 @@ fun ContactsScreen(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Add Contact button
-        if (contacts.size < 5) {
+        // Add Contact button (Supports up to 20 emergency contacts)
+        if (contacts.size < 20) {
             OutlinedButton(
                 onClick = { showAddDialog = true },
                 modifier = Modifier.fillMaxWidth(),
@@ -114,6 +117,7 @@ fun ContactsScreen(
                 items(contacts, key = { it.id }) { contact ->
                     ContactItemCard(
                         contact = contact,
+                        onEdit = { contactToEdit = contact },
                         onDelete = { onDeleteContact(contact) }
                     )
                 }
@@ -132,11 +136,23 @@ fun ContactsScreen(
             }
         )
     }
+
+    contactToEdit?.let { contact ->
+        EditContactDialog(
+            contact = contact,
+            onDismiss = { contactToEdit = null },
+            onConfirm = { updated ->
+                onEditContact(updated)
+                contactToEdit = null
+            }
+        )
+    }
 }
 
 @Composable
 private fun ContactItemCard(
     contact: Contact,
+    onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
     Card(
@@ -185,6 +201,14 @@ private fun ContactItemCard(
                 }
             }
 
+            IconButton(onClick = onEdit) {
+                Icon(
+                    imageVector = Icons.Default.Edit,
+                    contentDescription = "Edit Contact",
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            }
+
             IconButton(onClick = onDelete) {
                 Icon(
                     imageVector = Icons.Default.Delete,
@@ -194,6 +218,86 @@ private fun ContactItemCard(
             }
         }
     }
+}
+
+@Composable
+private fun EditContactDialog(
+    contact: Contact,
+    onDismiss: () -> Unit,
+    onConfirm: (Contact) -> Unit
+) {
+    var name by remember { mutableStateOf(contact.name) }
+    var phone by remember { mutableStateOf(contact.phone) }
+    var telegramId by remember { mutableStateOf(contact.telegramChatId ?: "") }
+    var validationError by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = "Edit Emergency Contact") },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(R.string.contacts_dialog_name_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = phone,
+                    onValueChange = { phone = it },
+                    label = { Text(stringResource(R.string.contacts_dialog_phone_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = telegramId,
+                    onValueChange = { telegramId = it },
+                    label = { Text(stringResource(R.string.contacts_dialog_telegram_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                validationError?.let {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (name.isBlank()) {
+                        validationError = "Please enter a name"
+                        return@Button
+                    }
+                    if (phone.isBlank()) {
+                        validationError = "Please enter a phone number"
+                        return@Button
+                    }
+                    onConfirm(
+                        contact.copy(
+                            name = name.trim(),
+                            phone = phone.trim(),
+                            telegramChatId = telegramId.trim().ifBlank { null }
+                        )
+                    )
+                }
+            ) {
+                Text(stringResource(R.string.contacts_dialog_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.contacts_dialog_cancel))
+            }
+        }
+    )
 }
 
 @Composable

@@ -99,13 +99,13 @@ class PressCounter(
         lastPressTime = now
         lastTriggerSource = source
 
-        // Instant escalation rule: 4 or more presses fires Level 2 immediately
-        if (pressCount >= 4) {
+        // Instant escalation rule: 5 or more presses fires Level 2 immediately
+        if (pressCount >= 5) {
             pressCount = 0
             return PressResult.TriggerFired(AlertLevel.LEVEL_2, source)
         }
 
-        // 2 or 3 presses: Swallow keys so volume does not adjust during emergency
+        // 2 or more presses: Swallow keys so volume does not adjust during emergency
         val shouldSwallow = pressCount >= 2
         return PressResult.PressAccepted(
             currentCount = pressCount,
@@ -124,12 +124,18 @@ class PressCounter(
             val source = lastTriggerSource
             pressCount = 0
 
-            return if (count in 2..3) {
-                activeLevel1Timestamp = now
-                PressResult.TriggerFired(AlertLevel.LEVEL_1, source)
-            } else {
-                // Single press or invalid count -> ignore
-                null
+            return when (count) {
+                in 2..3 -> {
+                    activeLevel1Timestamp = now
+                    PressResult.TriggerFired(AlertLevel.LEVEL_1, source)
+                }
+                4 -> {
+                    PressResult.TriggerFired(AlertLevel.FAST_CALL, source)
+                }
+                else -> {
+                    // Single press or invalid count -> ignore
+                    null
+                }
             }
         }
         return null

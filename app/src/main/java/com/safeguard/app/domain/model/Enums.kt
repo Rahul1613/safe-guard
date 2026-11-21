@@ -6,6 +6,7 @@ package com.safeguard.app.domain.model
 enum class AlertLevel {
     NONE,
     LEVEL_1,
+    FAST_CALL,
     LEVEL_2
 }
 

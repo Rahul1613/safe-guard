@@ -56,6 +56,7 @@ import com.safeguard.app.ui.theme.RedPrimary
 fun SettingsScreen(
     viewModel: SettingsViewModel,
     onNavigateBack: () -> Unit,
+    onNavigateToContacts: () -> Unit = {},
     onNavigateToBrandGuide: () -> Unit,
     onNavigateToSelfTest: () -> Unit,
     modifier: Modifier = Modifier
@@ -97,7 +98,7 @@ fun SettingsScreen(
                 title = stringResource(R.string.settings_contacts_title),
                 subtitle = stringResource(R.string.settings_contacts_summary, contactsCount),
                 icon = Icons.Default.People,
-                onClick = { /* Contacts screen */ }
+                onClick = onNavigateToContacts
             )
 
             Spacer(modifier = Modifier.height(16.dp))

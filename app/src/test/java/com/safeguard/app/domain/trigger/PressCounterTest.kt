@@ -76,35 +76,28 @@ class PressCounterTest {
     }
 
     @Test
-    fun `test 4 presses triggers Level 2 immediately without waiting for window`() {
-        counter.registerPress()
-        currentTime += 150L
-        counter.registerPress()
-        currentTime += 150L
-        counter.registerPress()
-        currentTime += 150L
+    fun `test 4 presses triggers FAST_CALL after window timeout`() {
+        repeat(4) {
+            counter.registerPress()
+            currentTime += 150L
+        }
 
-        // 4th press fires Level 2 directly
-        val res4 = counter.registerPress()
-        assertTrue(res4 is PressResult.TriggerFired)
-        assertEquals(AlertLevel.LEVEL_2, (res4 as PressResult.TriggerFired).level)
-        assertEquals(0, counter.currentCount)
+        currentTime += 1500L
+        val timeoutResult = counter.checkWindowTimeout()
+        assertTrue(timeoutResult is PressResult.TriggerFired)
+        assertEquals(AlertLevel.FAST_CALL, (timeoutResult as PressResult.TriggerFired).level)
     }
 
     @Test
-    fun `test 5 presses fires Level 2 on 4th press and restarts sequence on 5th`() {
-        repeat(3) {
+    fun `test 5 presses triggers Level 2 immediately without waiting for window`() {
+        repeat(4) {
             counter.registerPress()
             currentTime += 100L
         }
-        val res4 = counter.registerPress()
-        assertTrue(res4 is PressResult.TriggerFired)
-        assertEquals(AlertLevel.LEVEL_2, (res4 as PressResult.TriggerFired).level)
-
-        currentTime += 200L
         val res5 = counter.registerPress()
-        assertTrue(res5 is PressResult.PressAccepted)
-        assertEquals(1, (res5 as PressResult.PressAccepted).currentCount)
+        assertTrue(res5 is PressResult.TriggerFired)
+        assertEquals(AlertLevel.LEVEL_2, (res5 as PressResult.TriggerFired).level)
+        assertEquals(0, counter.currentCount)
     }
 
     @Test

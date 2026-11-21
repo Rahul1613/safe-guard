@@ -153,6 +153,12 @@ class OnboardingViewModel @Inject constructor(
         return true
     }
 
+    fun updateContact(contact: Contact) {
+        viewModelScope.launch {
+            contactRepository.updateContact(contact)
+        }
+    }
+
     fun deleteContact(contact: Contact) {
         viewModelScope.launch {
             contactRepository.deleteContact(contact)

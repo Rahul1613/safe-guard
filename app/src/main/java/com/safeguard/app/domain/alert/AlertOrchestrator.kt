@@ -168,6 +168,18 @@ class AlertOrchestrator(
         persistedSession
     }
 
+    /**
+     * Dispatches Fast Call (4 presses) directly to emergency contacts / family members.
+     */
+    suspend fun startFastCall(isTestMode: Boolean = false) = withContext(dispatcher) {
+        val settings = settingsRepository.settingsFlow.first()
+        val contacts = contactRepository.getAllContacts().sortedBy { it.priority }
+        Log.i(TAG, "Starting Fast Call (4 presses) to ${contacts.size} emergency contacts")
+        if (contacts.isNotEmpty()) {
+            callOrchestrator?.startSequence(contacts, isTestMode = isTestMode || settings.testMode)
+        }
+    }
+
     private suspend fun dispatchAlertChannels(
         session: AlertSession,
         isDuress: Boolean,

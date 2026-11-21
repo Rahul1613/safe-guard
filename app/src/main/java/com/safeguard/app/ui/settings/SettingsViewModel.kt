@@ -2,6 +2,7 @@ package com.safeguard.app.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.safeguard.app.domain.model.Contact
 import com.safeguard.app.domain.model.Settings
 import com.safeguard.app.domain.model.WhatsAppMode
 import com.safeguard.app.domain.repository.ContactRepository
@@ -32,6 +33,46 @@ class SettingsViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = 0
         )
+
+    val contacts: StateFlow<List<Contact>> = contactRepository.getAllContactsFlow()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    fun addContact(name: String, phone: String, telegramChatId: String?): Boolean {
+        if (name.isBlank() || phone.isBlank()) return false
+        viewModelScope.launch {
+            val count = contactRepository.getContactCount()
+            val contact = Contact(
+                name = name.trim(),
+                phone = phone.trim(),
+                priority = count + 1,
+                telegramChatId = telegramChatId?.trim()?.ifBlank { null }
+            )
+            contactRepository.saveContact(contact)
+        }
+        return true
+    }
+
+    fun updateContact(contact: Contact) {
+        viewModelScope.launch {
+            contactRepository.updateContact(contact)
+        }
+    }
+
+    fun deleteContact(contact: Contact) {
+        viewModelScope.launch {
+            contactRepository.deleteContact(contact)
+            val remaining = contactRepository.getAllContacts().sortedBy { it.priority }
+            remaining.forEachIndexed { index, item ->
+                if (item.priority != index + 1) {
+                    contactRepository.updateContact(item.copy(priority = index + 1))
+                }
+            }
+        }
+    }
 
     fun updateWindowMs(ms: Long) {
         viewModelScope.launch {
