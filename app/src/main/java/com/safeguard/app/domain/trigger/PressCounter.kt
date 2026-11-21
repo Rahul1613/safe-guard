@@ -76,19 +76,6 @@ class PressCounter(
             return PressResult.Ignored
         }
 
-        // Escalation rule: Level 1 already active and any new trigger arrives within 10 minutes (600,000 ms)
-        val l1Time = activeLevel1Timestamp
-        if (l1Time != null) {
-            if (now - l1Time <= ESCALATION_WINDOW_MS) {
-                activeLevel1Timestamp = null
-                pressCount = 0
-                return PressResult.TriggerFired(AlertLevel.LEVEL_2, source)
-            } else {
-                // Escalation window expired, clear L1 active state
-                activeLevel1Timestamp = null
-            }
-        }
-
         // Check if previous press sequence timed out before this new press
         if (pressCount > 0 && (now - lastPressTime) > windowMs) {
             // Previous sequence expired without firing (or was 1 press)
@@ -99,10 +86,21 @@ class PressCounter(
         lastPressTime = now
         lastTriggerSource = source
 
-        // Instant escalation rule: 5 or more presses fires Level 2 immediately
+        // Instant Level 2 on 5 or more rapid presses
         if (pressCount >= 5) {
             pressCount = 0
+            activeLevel1Timestamp = null
             return PressResult.TriggerFired(AlertLevel.LEVEL_2, source)
+        }
+
+        // Shake trigger always triggers Level 2 if Level 1 is already active
+        if (source == TriggerSource.SHAKE && activeLevel1Timestamp != null) {
+            val l1Time = activeLevel1Timestamp!!
+            if (now - l1Time <= ESCALATION_WINDOW_MS) {
+                activeLevel1Timestamp = null
+                pressCount = 0
+                return PressResult.TriggerFired(AlertLevel.LEVEL_2, source)
+            }
         }
 
         // 2 or more presses: Swallow keys so volume does not adjust during emergency
@@ -124,16 +122,26 @@ class PressCounter(
             val source = lastTriggerSource
             pressCount = 0
 
-            return when (count) {
-                in 2..3 -> {
+            return when {
+                // If Level 1 is already active and user pressed 2+ times, escalate to Level 2
+                activeLevel1Timestamp != null && count >= 2 -> {
+                    val l1Time = activeLevel1Timestamp!!
+                    activeLevel1Timestamp = null
+                    if (now - l1Time <= ESCALATION_WINDOW_MS) {
+                        PressResult.TriggerFired(AlertLevel.LEVEL_2, source)
+                    } else {
+                        PressResult.TriggerFired(AlertLevel.LEVEL_1, source)
+                    }
+                }
+                count in 2..3 -> {
                     activeLevel1Timestamp = now
                     PressResult.TriggerFired(AlertLevel.LEVEL_1, source)
                 }
-                4 -> {
+                count == 4 -> {
                     PressResult.TriggerFired(AlertLevel.FAST_CALL, source)
                 }
                 else -> {
-                    // Single press or invalid count -> ignore
+                    // Single press -> completely ignored! Normal volume adjustment.
                     null
                 }
             }

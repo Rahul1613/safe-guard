@@ -161,6 +161,20 @@ class PressCounterTest {
         val res = counter.registerPress()
         assertTrue(res is PressResult.PressAccepted)
         assertEquals(1, (res as PressResult.PressAccepted).currentCount)
-        assertFalse(counter.isLevel1Active)
+    }
+
+    @Test
+    fun `test single accidental press during active Level 1 does not escalate`() {
+        counter.setLevel1Active(currentTime)
+        currentTime += 60 * 1000L // 1 minute later, accidental single volume click
+        val res = counter.registerPress()
+        assertTrue(res is PressResult.PressAccepted)
+        assertEquals(1, (res as PressResult.PressAccepted).currentCount)
+        assertFalse(res.shouldSwallowKey)
+
+        // After window timeout, single press must expire without escalating
+        currentTime += 1500L
+        val timeoutResult = counter.checkWindowTimeout()
+        assertNull("Accidental single press must not escalate to Level 2", timeoutResult)
     }
 }

@@ -44,7 +44,13 @@ class WhatsAppSender @Inject constructor(
             }
 
             val encodedText = URLEncoder.encode(messageText, "UTF-8")
-            val cleanPhone = contact.phone.replace("+", "").replace(" ", "").replace("-", "")
+            var cleanPhone = contact.phone.replace("+", "").replace(" ", "").replace("-", "")
+            // Auto-format Indian mobile numbers for WhatsApp international requirements
+            if (cleanPhone.length == 10 && cleanPhone.matches(Regex("^[6-9][0-9]{9}$"))) {
+                cleanPhone = "91$cleanPhone"
+            } else if (cleanPhone.length == 11 && cleanPhone.startsWith("0")) {
+                cleanPhone = "91" + cleanPhone.substring(1)
+            }
             val uri = Uri.parse("whatsapp://send?phone=$cleanPhone&text=$encodedText")
 
             val intent = Intent(Intent.ACTION_VIEW, uri).apply {

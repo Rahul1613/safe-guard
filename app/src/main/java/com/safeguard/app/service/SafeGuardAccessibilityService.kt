@@ -23,7 +23,7 @@ class SafeGuardAccessibilityService : AccessibilityService() {
 
     override fun onKeyEvent(event: KeyEvent): Boolean {
         val keyCode = event.keyCode
-        val isVolumeKey = keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
+        val isVolumeKey = keyCode == KeyEvent.KEYCODE_VOLUME_DOWN
 
         if (!isVolumeKey) {
             return super.onKeyEvent(event)
