@@ -100,7 +100,7 @@
             android:name=".service.AlertForegroundService"
             android:enabled="true"
             android:exported="false"
-            android:foregroundServiceType="location" />
+            android:foregroundServiceType="location|camera|microphone" />
 
         <!-- SMS Sent & Delivered Receiver -->
         <receiver

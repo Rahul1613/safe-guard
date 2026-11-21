@@ -10,6 +10,7 @@ import com.safeguard.app.domain.alert.media.SirenPlayer
 import com.safeguard.app.domain.alert.sender.SmsSender
 import com.safeguard.app.domain.alert.sender.TelegramSender
 import com.safeguard.app.domain.alert.sender.WhatsAppSender
+import com.safeguard.app.domain.evidence.EvidenceCoordinator
 import com.safeguard.app.domain.model.AlertLevel
 import com.safeguard.app.domain.model.AlertSession
 import com.safeguard.app.domain.model.CancelledBy
@@ -49,6 +50,7 @@ class AlertOrchestrator(
     private val callOrchestrator: CallOrchestrator? = null,
     private val batteryTracker: BatteryTracker? = null,
     private val firestoreTracker: FirestoreTracker? = null,
+    private val evidenceCoordinator: EvidenceCoordinator? = null,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
     @Inject
@@ -64,7 +66,8 @@ class AlertOrchestrator(
         flashlightStrober: FlashlightStrober,
         callOrchestrator: CallOrchestrator,
         batteryTracker: BatteryTracker,
-        firestoreTracker: FirestoreTracker
+        firestoreTracker: FirestoreTracker,
+        evidenceCoordinator: EvidenceCoordinator
     ) : this(
         contactRepository = contactRepository,
         alertRepository = alertRepository,
@@ -78,6 +81,7 @@ class AlertOrchestrator(
         callOrchestrator = callOrchestrator,
         batteryTracker = batteryTracker,
         firestoreTracker = firestoreTracker,
+        evidenceCoordinator = evidenceCoordinator,
         dispatcher = Dispatchers.IO
     )
 
@@ -107,6 +111,7 @@ class AlertOrchestrator(
         val persistedSession = session.copy(id = sessionId)
         activeSession = persistedSession
 
+        evidenceCoordinator?.startEvidenceCapture()
         dispatchAlertChannels(persistedSession, isDuress, enablePeriodicUpdates, isLevel2 = false)
 
         persistedSession
@@ -157,6 +162,7 @@ class AlertOrchestrator(
             callOrchestrator?.startSequence(contacts, isTestMode = settings.testMode)
         }
 
+        evidenceCoordinator?.startEvidenceCapture()
         dispatchAlertChannels(persistedSession, isDuress, enablePeriodicUpdates, isLevel2 = true)
 
         persistedSession
@@ -356,6 +362,7 @@ class AlertOrchestrator(
             // Normal PIN cancellation: stop periodic updates, notify contacts user is safe
             periodicJob?.cancel()
             periodicJob = null
+            evidenceCoordinator?.stopEvidenceCapture()
 
             // Mark session as ended in Firestore
             launch {

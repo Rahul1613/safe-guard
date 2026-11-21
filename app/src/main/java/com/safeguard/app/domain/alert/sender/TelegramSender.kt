@@ -8,8 +8,11 @@ import com.safeguard.app.domain.repository.AlertRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.FormBody
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -97,6 +100,34 @@ class TelegramSender @Inject constructor(
             )
             alertRepository.updateChannelResult(failedResult)
             failedResult
+        }
+    }
+
+    suspend fun sendDocument(
+        chatId: String,
+        fileBytes: ByteArray,
+        fileName: String,
+        mimeType: String
+    ): Boolean = withContext(Dispatchers.IO) {
+        val token = botToken ?: return@withContext false
+        try {
+            val url = "https://api.telegram.org/bot$token/sendDocument"
+            val requestBody = MultipartBody.Builder()
+                .setType(MultipartBody.FORM)
+                .addFormDataPart("chat_id", chatId)
+                .addFormDataPart(
+                    "document",
+                    fileName,
+                    fileBytes.toRequestBody(mimeType.toMediaTypeOrNull())
+                )
+                .build()
+
+            val request = Request.Builder().url(url).post(requestBody).build()
+            val response = httpClient.newCall(request).execute()
+            response.isSuccessful
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to upload document to Telegram: ${e.message}")
+            false
         }
     }
 

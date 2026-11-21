@@ -106,6 +106,15 @@ dependencies {
     // Google Play Services Location
     implementation("com.google.android.gms:play-services-location:21.1.0")
 
+    // CameraX
+    val cameraxVersion = "1.3.1"
+    implementation("androidx.camera:camera-core:$cameraxVersion")
+    implementation("androidx.camera:camera-camera2:$cameraxVersion")
+    implementation("androidx.camera:camera-lifecycle:$cameraxVersion")
+
+    // Security Crypto
+    implementation("androidx.security:security-crypto:1.1.0-alpha06")
+
     // OkHttp for Telegram Bot API
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 

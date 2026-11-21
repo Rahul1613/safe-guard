@@ -4,6 +4,7 @@ import android.accessibilityservice.AccessibilityService
 import android.util.Log
 import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
+import com.safeguard.app.domain.alert.sender.WhatsAppAutoSendController
 import com.safeguard.app.domain.trigger.TriggerManager
 import com.safeguard.app.domain.trigger.TriggerSource
 import dagger.hilt.android.AndroidEntryPoint
@@ -14,6 +15,9 @@ class SafeGuardAccessibilityService : AccessibilityService() {
 
     @Inject
     lateinit var triggerManager: TriggerManager
+
+    @Inject
+    lateinit var whatsAppAutoSendController: WhatsAppAutoSendController
 
     private var isSwallowingKeys = false
 
@@ -42,7 +46,19 @@ class SafeGuardAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        // Will be used in Phase 8 for Mode B WhatsApp auto-send detection
+        if (event == null || !whatsAppAutoSendController.isArmed) return
+
+        val pkg = event.packageName?.toString() ?: return
+        if (pkg == "com.whatsapp" || pkg == "com.whatsapp.w4b") {
+            try {
+                val rootNode = rootInActiveWindow
+                if (rootNode != null) {
+                    whatsAppAutoSendController.tryClickSendButton(rootNode)
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Error inspecting window hierarchy for auto-send: ${e.message}")
+            }
+        }
     }
 
     override fun onInterrupt() {
