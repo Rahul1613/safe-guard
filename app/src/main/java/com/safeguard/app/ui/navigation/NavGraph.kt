@@ -9,6 +9,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.safeguard.app.data.local.security.PermissionManager
+import com.safeguard.app.ui.alert.AlertCountdownScreen
+import com.safeguard.app.ui.alert.AlertLogScreen
+import com.safeguard.app.ui.alert.AlertViewModel
 import com.safeguard.app.ui.home.HomeScreen
 import com.safeguard.app.ui.home.HomeViewModel
 import com.safeguard.app.ui.onboarding.OnboardingScreen
@@ -26,6 +29,8 @@ object Destinations {
     const val BRAND_GUIDE = "brand_guide"
     const val SELF_TEST = "self_test"
     const val PERMISSION_WIZARD = "permission_wizard"
+    const val COUNTDOWN = "countdown"
+    const val ALERT_LOGS = "alert_logs"
 }
 
 @Composable
@@ -59,7 +64,27 @@ fun SafeGuardNavGraph(
             HomeScreen(
                 viewModel = viewModel,
                 onNavigateToSettings = { navController.navigate(Destinations.SETTINGS) },
-                onNavigateToFixPermissions = { navController.navigate(Destinations.PERMISSION_WIZARD) }
+                onNavigateToFixPermissions = { navController.navigate(Destinations.PERMISSION_WIZARD) },
+                onNavigateToCountdown = { navController.navigate(Destinations.COUNTDOWN) },
+                onNavigateToAlertLogs = { navController.navigate(Destinations.ALERT_LOGS) }
+            )
+        }
+
+        composable(Destinations.COUNTDOWN) {
+            val viewModel: AlertViewModel = hiltViewModel()
+            AlertCountdownScreen(
+                viewModel = viewModel,
+                onDismiss = {
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(Destinations.ALERT_LOGS) {
+            val viewModel: AlertViewModel = hiltViewModel()
+            AlertLogScreen(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() }
             )
         }
 

@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.PhoneMissed
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.PhoneInTalk
 import androidx.compose.material.icons.filled.Security
@@ -73,6 +74,8 @@ fun HomeScreen(
     viewModel: HomeViewModel,
     onNavigateToSettings: () -> Unit,
     onNavigateToFixPermissions: () -> Unit,
+    onNavigateToCountdown: () -> Unit,
+    onNavigateToAlertLogs: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -94,6 +97,9 @@ fun HomeScreen(
         uiState.lastTriggerFired?.let { message ->
             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
             viewModel.clearTriggerFeedback()
+            if (message.contains("LEVEL_1")) {
+                onNavigateToCountdown()
+            }
         }
     }
 
@@ -117,6 +123,12 @@ fun HomeScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = onNavigateToAlertLogs) {
+                        Icon(
+                            imageVector = Icons.Default.History,
+                            contentDescription = "Alert Logs"
+                        )
+                    }
                     IconButton(onClick = onNavigateToSettings) {
                         Icon(
                             imageVector = Icons.Default.Settings,
@@ -193,7 +205,10 @@ fun HomeScreen(
 
             // Main SOS Panic Button
             SosButton(
-                onTap = { viewModel.onSosTapped() },
+                onTap = {
+                    viewModel.onSosTapped()
+                    onNavigateToCountdown()
+                },
                 onHold = { viewModel.onSosHeld() }
             )
 

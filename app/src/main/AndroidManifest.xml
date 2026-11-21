@@ -94,6 +94,24 @@
             </intent-filter>
         </receiver>
 
+        <!-- Active Alert Foreground Service -->
+        <service
+            android:name=".service.AlertForegroundService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="location" />
+
+        <!-- SMS Sent & Delivered Receiver -->
+        <receiver
+            android:name=".receiver.SmsSentReceiver"
+            android:enabled="true"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.safeguard.app.SMS_SENT" />
+                <action android:name="com.safeguard.app.SMS_DELIVERED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Quick Settings SOS Tile -->
         <service
             android:name=".tile.SafeGuardTileService"
