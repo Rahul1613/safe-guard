@@ -33,6 +33,8 @@ class AudioEvidenceRecorder(
         @ApplicationContext context: Context,
         encryptedStorage: EncryptedEvidenceStorage
     ) : this(context, encryptedStorage, Dispatchers.IO)
+
+    var onEvidenceFileReady: ((File) -> Unit)? = null
     private val scope = CoroutineScope(dispatcher + SupervisorJob())
     private var recordingJob: Job? = null
     private var mediaRecorder: MediaRecorder? = null
@@ -70,8 +72,9 @@ class AudioEvidenceRecorder(
                 // Encrypt completed clip into safe storage
                 if (tempFile.exists() && tempFile.length() > 0) {
                     val targetName = "evidence_audio_${System.currentTimeMillis()}_clip$clipCount.m4a.enc"
-                    encryptedStorage.encryptAndSave(tempFile, targetName)
+                    val savedFile = encryptedStorage.encryptAndSave(tempFile, targetName)
                     tempFile.delete()
+                    savedFile?.let { onEvidenceFileReady?.invoke(it) }
                 }
             }
             Log.i(TAG, "Audio evidence recording session concluded ($clipCount clips processed).")

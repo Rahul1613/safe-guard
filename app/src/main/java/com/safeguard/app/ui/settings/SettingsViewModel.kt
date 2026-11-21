@@ -104,6 +104,12 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun updateTelegramBotToken(token: String) {
+        viewModelScope.launch {
+            settingsRepository.updateSettings(settings.value.copy(telegramBotToken = token.trim()))
+        }
+    }
+
     fun toggleTestMode(enabled: Boolean) {
         viewModelScope.launch {
             settingsRepository.updateSettings(settings.value.copy(testMode = enabled))

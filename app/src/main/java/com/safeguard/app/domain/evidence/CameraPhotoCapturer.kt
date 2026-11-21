@@ -62,6 +62,8 @@ class CameraPhotoCapturer(
         @ApplicationContext context: Context,
         encryptedStorage: EncryptedEvidenceStorage
     ) : this(context, encryptedStorage, Dispatchers.Main)
+
+    var onEvidenceFileReady: ((File) -> Unit)? = null
     private val scope = CoroutineScope(dispatcher + SupervisorJob())
     private var captureJob: Job? = null
     private var lifecycleOwner: HeadlessCameraLifecycleOwner? = null
@@ -181,9 +183,10 @@ class CameraPhotoCapturer(
                         try {
                             if (tempFile.exists() && tempFile.length() > 0) {
                                 val targetName = "evidence_photo_${System.currentTimeMillis()}_${cameraLabel}_#$count.jpg.enc"
-                                encryptedStorage.encryptAndSave(tempFile, targetName)
+                                val savedFile = encryptedStorage.encryptAndSave(tempFile, targetName)
                                 tempFile.delete()
-                                Log.i(TAG, "Successfully captured and encrypted $cameraLabel photo #$count")
+                                savedFile?.let { onEvidenceFileReady?.invoke(it) }
+                                Log.i(TAG, "Successfully captured, encrypted, and queued $cameraLabel photo #$count")
                             }
                         } catch (e: Exception) {
                             Log.e(TAG, "Error saving encrypted photo: ${e.message}")

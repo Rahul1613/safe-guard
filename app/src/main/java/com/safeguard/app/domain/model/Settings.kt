@@ -11,6 +11,7 @@ data class Settings(
     val simSubId: Int = -1,
     val whatsappMode: WhatsAppMode = WhatsAppMode.MANUAL,
     val telegramEnabled: Boolean = false,
+    val telegramBotToken: String = "",
     val trackingEnabled: Boolean = true,
     val lowBatteryPercent: Int = 5,
     val safeNotifyOnCancel: Boolean = true,

@@ -5,7 +5,9 @@ import com.safeguard.app.domain.model.ChannelResult
 import com.safeguard.app.domain.model.ChannelType
 import com.safeguard.app.domain.model.DeliveryStatus
 import com.safeguard.app.domain.repository.AlertRepository
+import com.safeguard.app.domain.repository.SettingsRepository
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import okhttp3.FormBody
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
@@ -19,7 +21,8 @@ import javax.inject.Singleton
 
 @Singleton
 class TelegramSender @Inject constructor(
-    private val alertRepository: AlertRepository
+    private val alertRepository: AlertRepository,
+    private val settingsRepository: SettingsRepository? = null
 ) {
     private val httpClient = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
@@ -28,6 +31,11 @@ class TelegramSender @Inject constructor(
 
     // Configured token (can be injected via BuildConfig or Settings)
     var botToken: String? = null
+
+    suspend fun getEffectiveBotToken(): String? {
+        if (!botToken.isNullOrBlank()) return botToken
+        return settingsRepository?.settingsFlow?.first()?.telegramBotToken?.ifBlank { null }
+    }
 
     suspend fun sendTelegramAlert(
         sessionId: Long,
@@ -43,7 +51,7 @@ class TelegramSender @Inject constructor(
         )
         val resultId = alertRepository.logChannelResult(initialResult)
 
-        val token = botToken
+        val token = getEffectiveBotToken()
         if (token.isNullOrBlank()) {
             val skippedResult = initialResult.copy(
                 id = resultId,
@@ -109,7 +117,7 @@ class TelegramSender @Inject constructor(
         fileName: String,
         mimeType: String
     ): Boolean = withContext(Dispatchers.IO) {
-        val token = botToken ?: return@withContext false
+        val token = getEffectiveBotToken() ?: return@withContext false
         try {
             val url = "https://api.telegram.org/bot$token/sendDocument"
             val requestBody = MultipartBody.Builder()

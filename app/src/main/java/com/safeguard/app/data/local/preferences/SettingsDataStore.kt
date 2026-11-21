@@ -34,6 +34,7 @@ class SettingsDataStore @Inject constructor(
         val SIM_SUB_ID = intPreferencesKey("sim_sub_id")
         val WHATSAPP_MODE = stringPreferencesKey("whatsapp_mode")
         val TELEGRAM_ENABLED = booleanPreferencesKey("telegram_enabled")
+        val TELEGRAM_BOT_TOKEN = stringPreferencesKey("telegram_bot_token")
         val TRACKING_ENABLED = booleanPreferencesKey("tracking_enabled")
         val LOW_BATTERY_PERCENT = intPreferencesKey("low_battery_percent")
         val SAFE_NOTIFY_ON_CANCEL = booleanPreferencesKey("safe_notify_on_cancel")
@@ -63,6 +64,7 @@ class SettingsDataStore @Inject constructor(
                     runCatching { WhatsAppMode.valueOf(it) }.getOrDefault(WhatsAppMode.MANUAL)
                 } ?: WhatsAppMode.MANUAL,
                 telegramEnabled = preferences[PreferencesKeys.TELEGRAM_ENABLED] ?: false,
+                telegramBotToken = preferences[PreferencesKeys.TELEGRAM_BOT_TOKEN] ?: "",
                 trackingEnabled = preferences[PreferencesKeys.TRACKING_ENABLED] ?: true,
                 lowBatteryPercent = preferences[PreferencesKeys.LOW_BATTERY_PERCENT] ?: 5,
                 safeNotifyOnCancel = preferences[PreferencesKeys.SAFE_NOTIFY_ON_CANCEL] ?: true,
@@ -83,6 +85,7 @@ class SettingsDataStore @Inject constructor(
             preferences[PreferencesKeys.SIM_SUB_ID] = settings.simSubId
             preferences[PreferencesKeys.WHATSAPP_MODE] = settings.whatsappMode.name
             preferences[PreferencesKeys.TELEGRAM_ENABLED] = settings.telegramEnabled
+            preferences[PreferencesKeys.TELEGRAM_BOT_TOKEN] = settings.telegramBotToken
             preferences[PreferencesKeys.TRACKING_ENABLED] = settings.trackingEnabled
             preferences[PreferencesKeys.LOW_BATTERY_PERCENT] = settings.lowBatteryPercent
             preferences[PreferencesKeys.SAFE_NOTIFY_ON_CANCEL] = settings.safeNotifyOnCancel

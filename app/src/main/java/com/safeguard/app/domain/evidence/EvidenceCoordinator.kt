@@ -3,6 +3,7 @@ package com.safeguard.app.domain.evidence
 import android.util.Log
 import com.safeguard.app.data.local.evidence.EncryptedEvidenceStorage
 import com.safeguard.app.domain.alert.sender.TelegramSender
+import com.safeguard.app.domain.repository.ContactRepository
 import com.safeguard.app.domain.repository.SettingsRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -25,6 +26,7 @@ class EvidenceCoordinator(
     private val encryptedStorage: EncryptedEvidenceStorage,
     private val telegramSender: TelegramSender,
     private val settingsRepository: SettingsRepository,
+    private val contactRepository: ContactRepository? = null,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
     @Inject
@@ -33,16 +35,59 @@ class EvidenceCoordinator(
         photoCapturer: CameraPhotoCapturer,
         encryptedStorage: EncryptedEvidenceStorage,
         telegramSender: TelegramSender,
-        settingsRepository: SettingsRepository
+        settingsRepository: SettingsRepository,
+        contactRepository: ContactRepository
     ) : this(
         audioRecorder,
         photoCapturer,
         encryptedStorage,
         telegramSender,
         settingsRepository,
+        contactRepository,
         Dispatchers.IO
     )
     private val scope = CoroutineScope(dispatcher + SupervisorJob())
+
+    init {
+        photoCapturer.onEvidenceFileReady = { file ->
+            autoDispatchEvidence(file)
+        }
+        audioRecorder.onEvidenceFileReady = { file ->
+            autoDispatchEvidence(file)
+        }
+    }
+
+    private fun autoDispatchEvidence(file: File) {
+        scope.launch {
+            val settings = settingsRepository.settingsFlow.first()
+            if (!settings.telegramEnabled) return@launch
+
+            val contacts = contactRepository?.getAllContacts()?.filter { !it.telegramChatId.isNullOrBlank() } ?: emptyList()
+            if (contacts.isEmpty()) {
+                Log.d(TAG, "No contacts configured with Telegram Chat ID for auto-evidence dispatch.")
+                return@launch
+            }
+
+            val decryptedBytes = encryptedStorage.decrypt(file) ?: return@launch
+            val isAudio = file.name.contains("audio")
+            val mimeType = if (isAudio) "audio/mp4" else "image/jpeg"
+            val cleanName = file.name.removeSuffix(".enc")
+
+            contacts.forEach { contact ->
+                contact.telegramChatId?.let { chatId ->
+                    launch {
+                        val sent = telegramSender.sendDocument(
+                            chatId = chatId,
+                            fileBytes = decryptedBytes,
+                            fileName = cleanName,
+                            mimeType = mimeType
+                        )
+                        Log.i(TAG, "Auto-sent evidence $cleanName to Telegram chat $chatId: success=$sent")
+                    }
+                }
+            }
+        }
+    }
 
     val isCapturingEvidence: Boolean
         get() = audioRecorder.isRecording || photoCapturer.isCapturing

@@ -24,21 +24,28 @@ import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Vibration
 import androidx.compose.material.icons.filled.WarningAmber
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -64,6 +71,8 @@ fun SettingsScreen(
     val settings by viewModel.settings.collectAsState()
     val contactsCount by viewModel.contactsCount.collectAsState()
     val scrollState = rememberScrollState()
+    var showTelegramTokenDialog by remember { mutableStateOf(false) }
+    var tokenInput by remember { mutableStateOf("") }
 
     Scaffold(
         topBar = {
@@ -227,6 +236,19 @@ fun SettingsScreen(
                 onCheckedChange = { viewModel.toggleTelegram(it) }
             )
 
+            if (settings.telegramEnabled) {
+                Spacer(modifier = Modifier.height(8.dp))
+                SettingsNavigationItem(
+                    title = "Telegram Bot Token",
+                    subtitle = if (settings.telegramBotToken.isNotBlank()) "Configured (${settings.telegramBotToken.take(10)}...)" else "Tap to enter Telegram Bot Token from @BotFather",
+                    icon = Icons.Default.Lock,
+                    onClick = {
+                        tokenInput = settings.telegramBotToken
+                        showTelegramTokenDialog = true
+                    }
+                )
+            }
+
             Spacer(modifier = Modifier.height(16.dp))
 
             // Section: Diagnostics & Verification
@@ -263,6 +285,46 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
         }
+    }
+
+    if (showTelegramTokenDialog) {
+        AlertDialog(
+            onDismissRequest = { showTelegramTokenDialog = false },
+            title = { Text("Telegram Bot Token") },
+            text = {
+                Column {
+                    Text(
+                        text = "Enter your Telegram bot token from @BotFather. Emergency photos and audio clips will be sent directly to your saved contacts' Telegram IDs.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = tokenInput,
+                        onValueChange = { tokenInput = it },
+                        label = { Text("Bot Token") },
+                        placeholder = { Text("123456789:ABCDefGhIJKlmNoPQRsTUVwxyZ") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.updateTelegramBotToken(tokenInput)
+                        showTelegramTokenDialog = false
+                    }
+                ) {
+                    Text("Save")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showTelegramTokenDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
 
