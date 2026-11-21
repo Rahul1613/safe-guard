@@ -93,6 +93,8 @@
     <string name="perm_battery_desc">Prevents Android from putting SafeGuard to sleep when your phone is in your pocket or handbag.</string>
     <string name="perm_accessibility_title">Accessibility Service (Volume Trigger)</string>
     <string name="perm_accessibility_desc">SafeGuard uses an Accessibility Service to detect rapid volume button presses while the screen is off and the app is closed. No screen content or keystrokes are recorded.</string>
+    <string name="accessibility_service_description">Detects rapid volume button presses (2–3 times for discreet alert, 4+ times for emergency) to trigger emergency assistance even when screen is locked.</string>
+    <string name="widget_description">One-tap emergency SOS panic button for your home screen.</string>
 
     <!-- Screen 6: Brand-Specific Guide -->
     <string name="brand_guide_title">Device Reliability Setup</string>

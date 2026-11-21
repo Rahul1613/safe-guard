@@ -1,14 +1,20 @@
 package com.safeguard.app.ui.home
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.safeguard.app.data.local.security.PermissionManager
 import com.safeguard.app.domain.alert.SelfCheckStatus
 import com.safeguard.app.domain.alert.SystemSelfCheck
+import com.safeguard.app.domain.model.AlertLevel
 import com.safeguard.app.domain.model.Settings
 import com.safeguard.app.domain.repository.ContactRepository
 import com.safeguard.app.domain.repository.SettingsRepository
+import com.safeguard.app.domain.trigger.TriggerManager
+import com.safeguard.app.domain.trigger.TriggerSource
+import com.safeguard.app.service.GuardForegroundService
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -25,10 +31,12 @@ data class HomeUiState(
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val permissionManager: PermissionManager,
     private val systemSelfCheck: SystemSelfCheck,
     private val contactRepository: ContactRepository,
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
+    private val triggerManager: TriggerManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -50,6 +58,14 @@ class HomeViewModel @Inject constructor(
 
     init {
         refreshProtectionStatus()
+
+        viewModelScope.launch {
+            triggerManager.triggerEvents.collect { fired ->
+                _uiState.value = _uiState.value.copy(
+                    lastTriggerFired = "${fired.level} Triggered via ${fired.source}"
+                )
+            }
+        }
     }
 
     fun refreshProtectionStatus() {
@@ -60,18 +76,28 @@ class HomeViewModel @Inject constructor(
                 selfCheckStatus = status,
                 isProtectionActive = active
             )
+
+            if (active) {
+                try {
+                    GuardForegroundService.startService(context)
+                } catch (e: Exception) {
+                    // Ignored on background start restrictions
+                }
+            }
         }
     }
 
     fun onSosTapped() {
-        _uiState.value = _uiState.value.copy(
-            lastTriggerFired = "Level 1 (Discreet Alert) Triggered"
+        triggerManager.triggerDirect(
+            level = AlertLevel.LEVEL_1,
+            source = TriggerSource.IN_APP
         )
     }
 
     fun onSosHeld() {
-        _uiState.value = _uiState.value.copy(
-            lastTriggerFired = "Level 2 (Emergency Danger) Triggered!"
+        triggerManager.triggerDirect(
+            level = AlertLevel.LEVEL_2,
+            source = TriggerSource.IN_APP
         )
     }
 
