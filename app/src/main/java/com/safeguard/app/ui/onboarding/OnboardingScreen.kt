@@ -44,9 +44,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.safeguard.app.R
+import com.safeguard.app.data.local.security.PermissionManager
+import com.safeguard.app.ui.onboarding.screens.BrandGuideScreen
 import com.safeguard.app.ui.onboarding.screens.ContactsScreen
+import com.safeguard.app.ui.onboarding.screens.PermissionWizardScreen
 import com.safeguard.app.ui.onboarding.screens.PinSetupScreen
 import com.safeguard.app.ui.onboarding.screens.PresetMessagesScreen
+import com.safeguard.app.ui.onboarding.screens.TriggerSelfTestScreen
 import com.safeguard.app.ui.onboarding.screens.WelcomeScreen
 import com.safeguard.app.ui.theme.RedContainer
 import com.safeguard.app.ui.theme.RedPrimary
@@ -54,11 +58,13 @@ import com.safeguard.app.ui.theme.RedPrimary
 @Composable
 fun OnboardingScreen(
     viewModel: OnboardingViewModel,
+    permissionManager: PermissionManager,
     onOnboardingFinished: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val contacts by viewModel.contacts.collectAsState()
+    val totalSteps = 7
 
     if (uiState.isCompleted) {
         onOnboardingFinished()
@@ -68,14 +74,14 @@ fun OnboardingScreen(
         topBar = {
             OnboardingTopBar(
                 currentStep = uiState.currentStep,
-                totalSteps = 4,
+                totalSteps = totalSteps,
                 onBackClicked = { viewModel.previousStep() }
             )
         },
         bottomBar = {
             OnboardingBottomBar(
                 currentStep = uiState.currentStep,
-                totalSteps = 4,
+                totalSteps = totalSteps,
                 onNextClicked = { viewModel.nextStep() }
             )
         },
@@ -147,6 +153,14 @@ fun OnboardingScreen(
                         onRealPinConfirmChange = { viewModel.updateRealPinConfirm(it) },
                         onDuressPinChange = { viewModel.updateDuressPin(it) },
                         onDuressPinConfirmChange = { viewModel.updateDuressPinConfirm(it) }
+                    )
+                    4 -> PermissionWizardScreen(
+                        permissionManager = permissionManager,
+                        onAllRequiredGranted = { viewModel.nextStep() }
+                    )
+                    5 -> BrandGuideScreen()
+                    6 -> TriggerSelfTestScreen(
+                        onTestPassed = { viewModel.clearError() }
                     )
                 }
             }

@@ -1,12 +1,17 @@
 <resources>
     <string name="app_name">SafeGuard</string>
 
-    <!-- Onboarding General -->
+    <!-- General Navigation & Actions -->
     <string name="btn_next">Next</string>
     <string name="btn_back">Back</string>
     <string name="btn_skip">Skip</string>
-    <string name="btn_finish">Get Started</string>
+    <string name="btn_finish">Complete Setup</string>
     <string name="btn_continue">Continue</string>
+    <string name="btn_grant">Grant Permission</string>
+    <string name="btn_granted">Granted</string>
+    <string name="btn_open_settings">Open Settings</string>
+    <string name="btn_dismiss">Dismiss</string>
+    <string name="btn_fix_now">Fix Now</string>
     <string name="step_indicator">Step %1$d of %2$d</string>
 
     <!-- Screen 1: Welcome -->
@@ -65,7 +70,109 @@
     <string name="pin_error_mismatch">PINs do not match</string>
     <string name="pin_security_note">PINs are securely hashed using salted PBKDF2 with 100,000 iterations and stored only on this device.</string>
 
-    <!-- Home & Status -->
-    <string name="status_protected">Protection Active</string>
-    <string name="status_unprotected">Protection Inactive</string>
+    <!-- Screen 5: Permission Wizard -->
+    <string name="perm_wizard_title">Critical Permissions</string>
+    <string name="perm_wizard_subtitle">SafeGuard requires these permissions solely for emergency dispatch and rapid triggering when the phone is locked.</string>
+    <string name="perm_sms_title">Send Emergency SMS</string>
+    <string name="perm_sms_desc">Allows SafeGuard to send instant SOS messages with your coordinates to your trusted contacts, even without internet access.</string>
+    <string name="perm_calls_title">Auto-Dial Contacts</string>
+    <string name="perm_calls_desc">Allows placing immediate emergency calls to your contacts and national emergency helplines in Level 2 danger.</string>
+    <string name="perm_location_fg_title">Precise GPS Location</string>
+    <string name="perm_location_fg_desc">Required to fetch your exact coordinates when an alert is fired so rescuers know where to find you.</string>
+    <string name="perm_location_bg_title">Background Location (Always Allow)</string>
+    <string name="perm_location_bg_desc">Allows updating your live location every 15 seconds while you are in transit during an active alert, even if your phone screen turns off.</string>
+    <string name="perm_notifications_title">Notifications</string>
+    <string name="perm_notifications_desc">Keeps the emergency guard service running reliably in the background with an ongoing status indicator.</string>
+    <string name="perm_mic_title">Record Audio Evidence</string>
+    <string name="perm_mic_desc">Captures 30-second emergency audio evidence during Level 2 alerts to document what is happening.</string>
+    <string name="perm_camera_title">Camera for Evidence &amp; Strobe</string>
+    <string name="perm_camera_desc">Enables silent still photo evidence capture and emergency flashlight strobe during Level 2.</string>
+    <string name="perm_overlay_title">Display Over Other Apps</string>
+    <string name="perm_overlay_desc">Required for the Fake Incoming Call screen to appear over the lock screen or active apps.</string>
+    <string name="perm_battery_title">Ignore Battery Optimization</string>
+    <string name="perm_battery_desc">Prevents Android from putting SafeGuard to sleep when your phone is in your pocket or handbag.</string>
+    <string name="perm_accessibility_title">Accessibility Service (Volume Trigger)</string>
+    <string name="perm_accessibility_desc">SafeGuard uses an Accessibility Service to detect rapid volume button presses while the screen is off and the app is closed. No screen content or keystrokes are recorded.</string>
+
+    <!-- Screen 6: Brand-Specific Guide -->
+    <string name="brand_guide_title">Device Reliability Setup</string>
+    <string name="brand_guide_subtitle">Aggressive battery managers on %1$s devices can terminate background protection unless configured.</string>
+    <string name="brand_xiaomi_tips">1. Enable \'Autostart\' for SafeGuard in Security settings.\n2. In App Battery Saver, select \'No restrictions\'.\n3. Lock SafeGuard in the Recent Apps overview.</string>
+    <string name="brand_oppo_tips">1. Allow \'Auto-launch\' and \'Secondary launch\'.\n2. Allow \'Background running\' in App Management.\n3. Turn off battery optimization for SafeGuard.</string>
+    <string name="brand_vivo_tips">1. Enable \'Autostart\' in Permission Management.\n2. Allow \'High background power consumption\' in Battery settings.</string>
+    <string name="brand_samsung_tips">1. Go to Device Care -> Battery -> Background usage limits.\n2. Add SafeGuard to \'Never sleeping apps\'.\n3. Turn off Auto-optimize daily.</string>
+    <string name="brand_generic_tips">1. Disable battery optimization for SafeGuard.\n2. Ensure background activity and autostart permissions are allowed in system settings.</string>
+    <string name="brand_action_open">Open %1$s Settings</string>
+
+    <!-- Screen 7: Self-Test -->
+    <string name="selftest_title">Trigger Self-Test</string>
+    <string name="selftest_subtitle">Verify your trigger hardware works before relying on it in an emergency. No real alerts will be sent.</string>
+    <string name="selftest_instructions">Press any volume button 3 times, or tap the button below to test trigger detection.</string>
+    <string name="selftest_btn_simulate">Simulate 3 Presses</string>
+    <string name="selftest_status_waiting">Waiting for trigger input…</string>
+    <string name="selftest_status_detected">Trigger detected successfully!</string>
+    <string name="selftest_status_sub">Level 1 sequence detected (3 presses in test mode). Your trigger engine is working properly.</string>
+
+    <!-- Home Screen -->
+    <string name="home_title">SafeGuard</string>
+    <string name="status_protected_title">Protection Active</string>
+    <string name="status_protected_desc">Volume triggers and background guard service are running.</string>
+    <string name="status_unprotected_title">Protection Inactive</string>
+    <string name="status_unprotected_desc">Tap here to fix missing permissions or services.</string>
+    <string name="sos_button_label">SOS</string>
+    <string name="sos_tap_hint">Tap for Level 1 (Discreet)\nHold 2s for Level 2 (Danger)</string>
+    <string name="sos_holding_hint">Release to cancel • Hold for Level 2</string>
+
+    <!-- Quick Tiles -->
+    <string name="tile_fake_call">Fake Call</string>
+    <string name="tile_safe_walk">Safe Walk</string>
+    <string name="tile_nearby">Nearby Help</string>
+    <string name="tile_helplines">Helplines</string>
+
+    <!-- Helplines -->
+    <string name="helpline_title">Emergency Helplines</string>
+    <string name="helpline_112">112 - National Emergency</string>
+    <string name="helpline_100">100 - Police</string>
+    <string name="helpline_1091">1091 - Women Helpline</string>
+    <string name="helpline_181">181 - Women in Distress</string>
+
+    <!-- Self-Check Banner -->
+    <string name="self_check_title">Attention: Incomplete Protection</string>
+    <string name="self_check_desc">Some permissions or services are disabled. SafeGuard cannot guarantee trigger detection while locked.</string>
+    <string name="self_check_action">Resolve Issues</string>
+
+    <!-- Settings Screen -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_general">General</string>
+    <string name="settings_section_triggers">Triggers &amp; Sensitivity</string>
+    <string name="settings_section_channels">Channels &amp; Telemetry</string>
+    <string name="settings_section_security">Security &amp; PIN</string>
+    <string name="settings_contacts_title">Emergency Contacts</string>
+    <string name="settings_contacts_summary">%1$d contact(s) configured</string>
+    <string name="settings_messages_title">Preset Alert Messages</string>
+    <string name="settings_messages_summary">Customize Level 1 and Level 2 text</string>
+    <string name="settings_pin_title">Change PINs</string>
+    <string name="settings_pin_summary">Update Real PIN and Duress PIN</string>
+    <string name="settings_window_title">Press Sequence Window</string>
+    <string name="settings_window_summary">%1$.1f seconds timeout between presses</string>
+    <string name="settings_shake_title">Shake Trigger</string>
+    <string name="settings_shake_summary">3 strong shakes triggers 3-press alert</string>
+    <string name="settings_whatsapp_title">WhatsApp Mode</string>
+    <string name="settings_whatsapp_manual">Mode A: Manual Send (Reliable)</string>
+    <string name="settings_whatsapp_auto">Mode B: Auto-Send (Accessibility, Fragile)</string>
+    <string name="settings_whatsapp_disclaimer">Mode B uses Accessibility to click Send automatically. It may break when WhatsApp updates.</string>
+    <string name="settings_telegram_title">Telegram Integration</string>
+    <string name="settings_telegram_summary">Send alerts and evidence to Telegram bot</string>
+    <string name="settings_tracking_title">Live Web Tracking</string>
+    <string name="settings_tracking_summary">Publish temporary real-time Leaflet tracking link</string>
+    <string name="settings_test_mode_title">Test Mode</string>
+    <string name="settings_test_mode_summary">Run alerts without sounding sirens or calling contacts</string>
+    <string name="settings_battery_guide_title">Brand Battery Guide</string>
+    <string name="settings_battery_guide_summary">Review OEM background settings for %1$s</string>
+    <string name="settings_selftest_title">Run Trigger Self-Test</string>
+    <string name="settings_selftest_summary">Verify volume and sensor triggers</string>
+    <string name="settings_language_title">Language</string>
+    <string name="settings_language_en">English</string>
+    <string name="settings_language_hi">हिन्दी (Hindi)</string>
+    <string name="settings_language_mr">मराठी (Marathi)</string>
 </resources>

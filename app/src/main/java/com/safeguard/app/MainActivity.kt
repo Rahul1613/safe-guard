@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.safeguard.app.data.local.security.PermissionManager
 import com.safeguard.app.domain.repository.SettingsRepository
 import com.safeguard.app.ui.navigation.SafeGuardNavGraph
 import com.safeguard.app.ui.theme.SafeGuardTheme
@@ -41,6 +42,9 @@ class MainActivity : ComponentActivity() {
 
     private val mainViewModel: MainViewModel by viewModels()
 
+    @Inject
+    lateinit var permissionManager: PermissionManager
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
@@ -52,7 +56,8 @@ class MainActivity : ComponentActivity() {
                     val onboardingStatus by mainViewModel.isOnboardingCompleted.collectAsState()
                     if (onboardingStatus != null) {
                         SafeGuardNavGraph(
-                            isOnboardingCompleted = onboardingStatus == true
+                            isOnboardingCompleted = onboardingStatus == true,
+                            permissionManager = permissionManager
                         )
                     }
                 }

@@ -102,7 +102,9 @@ class OnboardingViewModel @Inject constructor(
                     _uiState.value = state.copy(errorMessage = setResult.message)
                     return false
                 }
-
+            }
+            6 -> {
+                // Final step (Self-test) completes onboarding
                 viewModelScope.launch {
                     settingsRepository.setOnboardingCompleted(true)
                     _uiState.value = _uiState.value.copy(isCompleted = true)
@@ -111,7 +113,7 @@ class OnboardingViewModel @Inject constructor(
             }
         }
 
-        if (current < 3) {
+        if (current < 6) {
             _uiState.value = _uiState.value.copy(currentStep = current + 1)
             return true
         }
