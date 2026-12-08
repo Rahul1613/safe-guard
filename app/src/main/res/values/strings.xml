@@ -93,7 +93,7 @@
     <string name="perm_battery_desc">Prevents Android from putting SafeGuard to sleep when your phone is in your pocket or handbag.</string>
     <string name="perm_accessibility_title">Accessibility Service (Volume Trigger)</string>
     <string name="perm_accessibility_desc">SafeGuard uses an Accessibility Service to detect rapid volume button presses while the screen is off and the app is closed. No screen content or keystrokes are recorded.</string>
-    <string name="accessibility_service_description">Detects rapid volume button presses (2–3 times for discreet alert, 4+ times for emergency) to trigger emergency assistance even when screen is locked.</string>
+    <string name="accessibility_service_description">Detects intentional hardware button triggers (holding Volume buttons for 3 seconds or Volume Up+Down chord hold) to activate emergency SOS alerts when the screen is off or locked. SafeGuard does not read, collect, or transmit your screen or keystroke data.</string>
     <string name="widget_description">One-tap emergency SOS panic button for your home screen.</string>
 
     <!-- Screen 6: Brand-Specific Guide -->
@@ -261,4 +261,15 @@
     <string name="cab_banner_title">Boarding a Cab or Auto?</string>
     <string name="cab_banner_desc">Snap the license plate number to automatically notify your emergency contacts with your location.</string>
     <string name="cab_banner_btn">Scan Vehicle Plate</string>
+    <!-- Prominent Disclosures for Google Play Compliance -->
+    <string name="disclosure_accessibility_title">Physical Trigger via Accessibility Service</string>
+    <string name="disclosure_accessibility_body">SafeGuard uses the Android AccessibilityService API exclusively to detect when you press and hold both Volume buttons together for 3 seconds or rapidly press them while the screen is locked, in order to trigger emergency SOS alerts.\n\nSafeGuard does NOT monitor, collect, read, or store any on-screen text, typed passwords, keystrokes, personal communications, or user interactions.</string>
+    <string name="disclosure_accessibility_privacy_guarantee">Privacy Guarantee: No keystroke or screen data is ever logged, stored, or transmitted.</string>
+    <string name="btn_agree_and_open_settings">Agree and Open Settings</string>
+
+    <string name="disclosure_sms_title">Emergency SOS SMS Dispatch</string>
+    <string name="disclosure_sms_body">SafeGuard requires the SEND_SMS permission to automatically dispatch your pre-configured emergency distress messages and real-time GPS coordinates directly to your chosen trusted emergency contacts during an active emergency.\n\nSMS is transmitted strictly through your device\'s SIM carrier to your specified emergency contacts and is never shared with third parties or advertising services.</string>
+    <string name="disclosure_sms_privacy_guarantee">Privacy Guarantee: SMS is dispatched strictly upon emergency triggers to your pre-selected contacts only.</string>
+    <string name="btn_agree_and_grant">Agree and Grant</string>
+    <string name="btn_cancel">Cancel</string>
 </resources>

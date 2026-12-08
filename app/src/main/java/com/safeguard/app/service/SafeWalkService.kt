@@ -30,6 +30,7 @@ class SafeWalkService : Service() {
     lateinit var safeWalkEngine: SafeWalkEngine
 
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+    private var collectorJob: kotlinx.coroutines.Job? = null
     private val notificationManager by lazy { getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager }
 
     override fun onCreate() {
@@ -51,12 +52,28 @@ class SafeWalkService : Service() {
 
         val notification = buildNotification("Safe Walk Started", "Protection is active.")
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+            val hasLoc = androidx.core.content.ContextCompat.checkSelfPermission(
+                this, android.Manifest.permission.ACCESS_FINE_LOCATION
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED ||
+                androidx.core.content.ContextCompat.checkSelfPermission(
+                    this, android.Manifest.permission.ACCESS_COARSE_LOCATION
+                ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            try {
+                if (hasLoc) {
+                    startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+                } else {
+                    startForeground(NOTIFICATION_ID, notification)
+                }
+            } catch (e: SecurityException) {
+                Log.e(TAG, "SecurityException starting SafeWalkService foreground: ${e.message}")
+                startForeground(NOTIFICATION_ID, notification)
+            }
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }
 
-        scope.launch {
+        collectorJob?.cancel()
+        collectorJob = scope.launch {
             safeWalkEngine.walkState.collect { state ->
                 when (state) {
                     is SafeWalkState.Active -> {

@@ -12,6 +12,8 @@ import com.safeguard.app.domain.model.AlertLevel
 import com.safeguard.app.domain.model.Settings
 import com.safeguard.app.domain.repository.ContactRepository
 import com.safeguard.app.domain.repository.SettingsRepository
+import com.safeguard.app.domain.saferoute.SafeRouteManager
+import com.safeguard.app.domain.saferoute.SafeRouteSession
 import com.safeguard.app.domain.trigger.TriggerManager
 import com.safeguard.app.domain.trigger.TriggerSource
 import com.safeguard.app.service.GuardForegroundService
@@ -30,7 +32,8 @@ data class HomeUiState(
     val isProtectionActive: Boolean = false,
     val lastTriggerFired: String? = null,
     val isFakeCallDialogVisible: Boolean = false,
-    val isCheckInDialogVisible: Boolean = false
+    val isCheckInDialogVisible: Boolean = false,
+    val isSafeRouteDialogVisible: Boolean = false
 )
 
 @HiltViewModel
@@ -42,7 +45,8 @@ class HomeViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val triggerManager: TriggerManager,
     private val fakeCallScheduler: FakeCallScheduler,
-    private val checkInScheduler: CheckInScheduler
+    private val checkInScheduler: CheckInScheduler,
+    private val safeRouteManager: SafeRouteManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -124,8 +128,31 @@ class HomeViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(isFakeCallDialogVisible = false)
     }
 
+    val safeRouteSession: StateFlow<SafeRouteSession> = safeRouteManager.routeSession
+
     fun scheduleCheckIn(minutes: Int) {
         checkInScheduler.scheduleCheckIn(minutes)
         _uiState.value = _uiState.value.copy(isCheckInDialogVisible = false)
+    }
+
+    fun showSafeRouteDialog(show: Boolean) {
+        _uiState.value = _uiState.value.copy(isSafeRouteDialogVisible = show)
+    }
+
+    fun startSafeRoute(destination: String, etaMinutes: Int) {
+        viewModelScope.launch {
+            safeRouteManager.startJourney(destination, etaMinutes)
+            _uiState.value = _uiState.value.copy(isSafeRouteDialogVisible = false)
+        }
+    }
+
+    fun confirmSafeRouteArrival() {
+        viewModelScope.launch {
+            safeRouteManager.confirmArrival()
+        }
+    }
+
+    fun cancelSafeRoute() {
+        safeRouteManager.cancelJourney()
     }
 }

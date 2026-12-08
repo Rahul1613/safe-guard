@@ -71,25 +71,27 @@ class CabPlateOcrViewModel @Inject constructor(
 
             val message = "SafeGuard Alert: I am boarding a vehicle with license plate: $plate. Live location: $mapsUrl"
 
-            var allSuccess = true
+            var sentCount = 0
             contacts.forEach { contact ->
                 try {
-                    smsSender.sendEmergencySms(
+                    val res = smsSender.sendEmergencySms(
                         sessionId = 0L,
                         contact = contact,
                         messageText = message,
                         simSubId = settings.simSubId,
                         isTestMode = settings.testMode
                     )
+                    if (res.status != com.safeguard.app.domain.model.DeliveryStatus.FAILED) {
+                        sentCount++
+                    }
                 } catch (e: Exception) {
-                    allSuccess = false
                     Log.w(TAG, "Failed sending plate SMS to ${contact.phone}: ${e.message}")
                 }
             }
 
             _uiState.value = _uiState.value.copy(
                 isSendingSms = false,
-                smsSentSuccess = allSuccess
+                smsSentSuccess = sentCount > 0
             )
         }
     }

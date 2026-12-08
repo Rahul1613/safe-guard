@@ -41,6 +41,7 @@ class SirenPlayer @Inject constructor(
     private var audioTrack: AudioTrack? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private var volumeEnforcerJob: Job? = null
+    @Volatile
     private var isSirenActive = false
 
     val isPlaying: Boolean get() = isSirenActive
@@ -86,9 +87,13 @@ class SirenPlayer @Inject constructor(
     }
 
     private fun forceMaxAlarmVolume() {
-        val am = audioManager ?: return
-        val maxVolume = am.getStreamMaxVolume(AudioManager.STREAM_ALARM)
-        am.setStreamVolume(AudioManager.STREAM_ALARM, maxVolume, 0)
+        try {
+            val am = audioManager ?: return
+            val maxVolume = am.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+            am.setStreamVolume(AudioManager.STREAM_ALARM, maxVolume, 0)
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not force max alarm volume (DND/Security policy): ${e.message}")
+        }
     }
 
     private fun startVolumeEnforcerLoop() {

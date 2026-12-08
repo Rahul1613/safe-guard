@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy Policy - SafeGuard Personal Safety</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            color: #222;
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 24px;
+            background-color: #fafafa;
+        }
+        .container {
+            background: #ffffff;
+            padding: 36px;
+            border-radius: 12px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+        }
+        h1 {
+            color: #d32f2f;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 12px;
+        }
+        h2 {
+            color: #1a237e;
+            margin-top: 28px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 8px;
+        }
+        h3 {
+            color: #37474f;
+        }
+        .highlight-box {
+            background-color: #f1f8e9;
+            border-left: 4px solid #4caf50;
+            padding: 16px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+        .warning-box {
+            background-color: #ffebee;
+            border-left: 4px solid #d32f2f;
+            padding: 16px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+        ul {
+            padding-left: 20px;
+        }
+        li {
+            margin-bottom: 8px;
+        }
+        footer {
+            margin-top: 40px;
+            font-size: 0.9em;
+            color: #666;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Privacy Policy for SafeGuard</h1>
+    <p><strong>Effective Date:</strong> November 29, 2026</p>
+    <p><strong>Application:</strong> SafeGuard (Women & Personal Safety Emergency System)</p>
+    <p><strong>Developer:</strong> SafeGuard Development Team</p>
+
+    <div class="highlight-box">
+        <strong>Core Safety & Privacy Principle:</strong> SafeGuard is designed for personal physical emergency protection. All sensitive personal configurations—including emergency contacts, duress PINs, and security keys—remain encrypted locally on your Android device. We do not sell, rent, monetize, or transmit your private data to advertising networks or third-party data brokers.
+    </div>
+
+    <h2>1. Introduction</h2>
+    <p>SafeGuard is a personal safety and emergency response mobile application designed to protect users in life-threatening or dangerous situations. This Privacy Policy discloses what information we process, why we require specific sensitive Android permissions, how data is stored, and your rights regarding your information.</p>
+
+    <h2>2. Sensitive Permissions & Specific Use Disclosures</h2>
+
+    <h3>A. Accessibility Service API (AccessibilityService)</h3>
+    <p><strong>Purpose:</strong> SafeGuard uses the Android AccessibilityService API strictly to enable a hardware physical trigger. When the screen is off or the device is locked, pressing and holding both Volume Up and Volume Down keys simultaneously for 3 seconds (or pressing volume keys in rapid succession) sends an immediate emergency alert.</p>
+    <div class="highlight-box">
+        <strong>Privacy Commitment:</strong> SafeGuard does NOT read, capture, intercept, inspect, or store any on-screen text, passwords, typed keystrokes, personal messages, or user interaction data. Accessibility events are evaluated exclusively for hardware key event timestamps.
+    </div>
+
+    <h3>B. SMS Permission (SEND_SMS)</h3>
+    <p><strong>Purpose:</strong> In critical emergencies where cellular data/Wi-Fi is unavailable or unreliable, SafeGuard sends offline SMS messages containing emergency distress text and real-time GPS coordinates directly to the user's pre-designated emergency contacts.</p>
+    <ul>
+        <li>SMS messages are transmitted directly over carrier cellular networks.</li>
+        <li>SafeGuard does not read your general SMS inbox or message history.</li>
+        <li>SMS is sent exclusively upon user initiation or emergency trigger.</li>
+    </ul>
+
+    <h3>C. Precise & Background Location (ACCESS_FINE_LOCATION, ACCESS_BACKGROUND_LOCATION)</h3>
+    <p><strong>Purpose:</strong> Real-time location is essential for emergency responders and trusted contacts to locate a person in distress.</p>
+    <ul>
+        <li><strong>Foreground Location:</strong> Acquired during in-app navigation, SafeWalk tracking, and emergency preparation.</li>
+        <li><strong>Background Location:</strong> Accessed only while an emergency alert or SafeWalk session is actively running via a persistent foreground notification, ensuring continuous coordinates can be shared even if the phone screen turns off.</li>
+        <li><strong>Retention:</strong> Locations collected during active alerts are temporarily cached on device and automatically purged after 7 days.</li>
+    </ul>
+
+    <h3>D. Phone Calls (CALL_PHONE)</h3>
+    <p><strong>Purpose:</strong> Used during high-severity Level 2 emergency distress to automatically place sequential calls to primary emergency contacts and official helplines (such as 112 / 1091).</p>
+
+    <h3>E. Camera & Microphone (CAMERA, RECORD_AUDIO)</h3>
+    <p><strong>Purpose:</strong> Used exclusively to gather emergency multimedia evidence (photos and ambient audio clips) during confirmed emergency activations to aid law enforcement and personal defense.</p>
+    <ul>
+        <li>Evidence is encrypted immediately using Android Jetpack Security MasterKey and stored in app-private sandboxed storage.</li>
+        <li>No background recording takes place when the app is in normal, non-emergency standby.</li>
+    </ul>
+
+    <h2>3. Data Storage, Encryption, and Retention</h2>
+    <ul>
+        <li><strong>Local Storage:</strong> All user preferences, emergency contact lists, encrypted PIN hashes (Argon2id / PBKDF2), and local logs reside inside private internal app storage (Room SQLite & EncryptedSharedPreferences).</li>
+        <li><strong>Evidence Retention:</strong> Encrypted emergency evidence recordings are scheduled for automatic local purge 7 days following capture, or immediately upon user deletion within the app.</li>
+        <li><strong>Network Transmission:</strong> When optional remote tracking or Telegram alert dispatch is enabled, data is transferred solely over TLS 1.3 encrypted HTTPS channels.</li>
+    </ul>
+
+    <h2>4. Third-Party Sharing</h2>
+    <p>We do not share your personal data with any third party, except:</p>
+    <ul>
+        <li><strong>Emergency Contacts:</strong> Transmitting coordinates and alert messages to the phone numbers explicitly entered by the user.</li>
+        <li><strong>Emergency Services:</strong> Directing automated calls to national emergency numbers (e.g., 112, 1091) when chosen by the user.</li>
+        <li><strong>Telegram Bot API (Optional):</strong> If configured by the user, alert messages are forwarded to the user's private Telegram chat ID via the official Telegram Bot API.</li>
+    </ul>
+
+    <h2>5. Security Controls & Tamper Protection</h2>
+    <p>SafeGuard implements device security checks to protect user safety:</p>
+    <ul>
+        <li><strong>Duress PIN:</strong> Entering a configured duress PIN silently sends a covert escalation alert while simulating normal app exit.</li>
+        <li><strong>Root & Tamper Detection:</strong> SafeGuard checks for rooted environments to alert users when device tamper risks may compromise local encryption keys.</li>
+    </ul>
+
+    <h2>6. User Control and Data Deletion</h2>
+    <p>Users maintain complete ownership and control over their data:</p>
+    <ul>
+        <li>You can view, edit, or delete emergency contacts at any time from the Settings screen.</li>
+        <li>You can wipe all stored evidence and cached alert logs via the in-app "Clear Safety Data" button.</li>
+        <li>Uninstalling the application immediately removes all locally stored sandboxed data, database entries, and encryption keys.</li>
+    </ul>
+
+    <h2>7. Children's Privacy</h2>
+    <p>SafeGuard is intended for personal safety and does not knowingly collect personally identifiable information from children under 13 years of age without parental oversight.</p>
+
+    <h2>8. Updates to this Policy</h2>
+    <p>Any updates to this Privacy Policy will be reflected with a revised "Effective Date" at the top of this document and notified via in-app release notes.</p>
+
+    <h2>9. Contact Us</h2>
+    <p>If you have any questions, compliance inquiries, or suggestions regarding this Privacy Policy, please contact our team at:</p>
+    <p><strong>Email:</strong> safeguard.safety.app@gmail.com<br>
+    <strong>Project Repository:</strong> SafeGuard Open Safety Initiative</p>
+
+    <footer>
+        <p>&copy; 2026 SafeGuard Personal Safety System. All rights reserved.</p>
+    </footer>
+</div>
+</body>
+</html>

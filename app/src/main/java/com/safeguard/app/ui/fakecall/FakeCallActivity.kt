@@ -15,6 +15,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,6 +59,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.safeguard.app.R
 import com.safeguard.app.domain.fakecall.FakeCallAudioPlayer
+import com.safeguard.app.domain.model.AlertLevel
+import com.safeguard.app.domain.trigger.TriggerManager
+import com.safeguard.app.domain.trigger.TriggerSource
 import com.safeguard.app.ui.theme.SafeGuardTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.delay
@@ -68,6 +72,9 @@ class FakeCallActivity : ComponentActivity() {
 
     @Inject
     lateinit var audioPlayer: FakeCallAudioPlayer
+
+    @Inject
+    lateinit var triggerManager: TriggerManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -108,6 +115,11 @@ class FakeCallActivity : ComponentActivity() {
                     onEndCall = {
                         audioPlayer.stopAll()
                         finish()
+                    },
+                    onSecretSos = {
+                        triggerManager.triggerDirect(AlertLevel.LEVEL_2, TriggerSource.IN_APP)
+                        audioPlayer.stopAll()
+                        finish()
                     }
                 )
             }
@@ -131,10 +143,13 @@ fun FakeCallScreen(
     callerPhone: String,
     onAnswer: () -> Unit,
     onDecline: () -> Unit,
-    onEndCall: () -> Unit
+    onEndCall: () -> Unit,
+    onSecretSos: () -> Unit = {}
 ) {
     var isCallConnected by remember { mutableStateOf(false) }
     var durationSeconds by remember { mutableIntStateOf(0) }
+    var avatarTapCount by remember { mutableIntStateOf(0) }
+    var lastTapTime by remember { mutableStateOf(0L) }
 
     LaunchedEffect(isCallConnected) {
         if (isCallConnected) {
@@ -164,7 +179,19 @@ fun FakeCallScreen(
                 Box(
                     modifier = Modifier
                         .size(100.dp)
-                        .background(Color(0xFF334155), CircleShape),
+                        .background(Color(0xFF334155), CircleShape)
+                        .clickable {
+                            val now = System.currentTimeMillis()
+                            if (now - lastTapTime > 1500L) {
+                                avatarTapCount = 1
+                            } else {
+                                avatarTapCount++
+                            }
+                            lastTapTime = now
+                            if (avatarTapCount >= 3) {
+                                onSecretSos()
+                            }
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(

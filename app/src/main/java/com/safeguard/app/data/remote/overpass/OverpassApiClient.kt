@@ -23,6 +23,14 @@ class OverpassApiClient @Inject constructor() {
         .readTimeout(15, TimeUnit.SECONDS)
         .build()
 
+    @Volatile
+    private var cachedPlaces: List<NearbyPlace> = emptyList()
+    @Volatile
+    private var lastCacheTimestamp: Long = 0L
+
+    fun getCachedPlaces(): List<NearbyPlace> = cachedPlaces
+    fun getLastCacheTimestamp(): Long = lastCacheTimestamp
+
     suspend fun fetchNearbyServices(
         userLat: Double,
         userLon: Double,
@@ -44,17 +52,24 @@ class OverpassApiClient @Inject constructor() {
             .build()
 
         try {
-            val response = httpClient.newCall(request).execute()
-            if (!response.isSuccessful) {
-                Log.w(TAG, "Overpass query returned HTTP ${response.code}")
-                return@withContext emptyList()
-            }
+            httpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    Log.w(TAG, "Overpass query returned HTTP ${response.code}")
+                    return@withContext cachedPlaces
+                }
 
-            val body = response.body?.string() ?: return@withContext emptyList()
-            parseOverpassResponse(body, userLat, userLon)
+                val body = response.body?.string() ?: return@withContext cachedPlaces
+                val places = parseOverpassResponse(body, userLat, userLon)
+                if (places.isNotEmpty()) {
+                    cachedPlaces = places
+                    lastCacheTimestamp = System.currentTimeMillis()
+                    Log.i(TAG, "Updated nearby safe havens cache with ${places.size} places")
+                }
+                places
+            }
         } catch (e: Exception) {
-            Log.e(TAG, "Error executing Overpass API query: ${e.message}", e)
-            emptyList()
+            Log.e(TAG, "Error executing Overpass API query: ${e.message}, falling back to cache", e)
+            cachedPlaces
         }
     }
 

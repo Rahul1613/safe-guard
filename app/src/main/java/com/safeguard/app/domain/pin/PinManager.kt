@@ -9,6 +9,12 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import java.util.Base64
 
+data class PinAuditEntry(
+    val timestamp: Long = System.currentTimeMillis(),
+    val event: String,
+    val details: String = ""
+)
+
 @Singleton
 class PinManager(
     private val storage: PinStorage,
@@ -18,14 +24,19 @@ class PinManager(
     @Inject
     constructor(storage: PinStorage) : this(
         storage = storage,
-        timeProvider = { System.currentTimeMillis() }
+        timeProvider = { android.os.SystemClock.elapsedRealtime() }
     )
 
-    private var failedAttempts = 0
-    private var lockoutUntilTimestamp = 0L
+    private var failedAttempts = storage.getFailedAttempts()
+    private var lockoutUntilTimestamp = storage.getLockoutUntil()
+    private val auditLogs = mutableListOf<PinAuditEntry>()
+
+    @Synchronized
+    fun getAuditLogs(): List<PinAuditEntry> = auditLogs.toList()
 
     fun isPinConfigured(): Boolean = storage.isPinConfigured()
 
+    @Synchronized
     fun setPins(realPin: String, duressPin: String): PinSetResult {
         if (realPin.length !in 4..6 || !realPin.all { it.isDigit() }) {
             return PinSetResult.Error("Real PIN must be 4 to 6 digits")
@@ -53,6 +64,40 @@ class PinManager(
         return PinSetResult.Success
     }
 
+    /**
+     * Checks if [inputPin] matches Real or Duress PIN without incrementing failedAttempts
+     * or clearing the input—used for 4-5 digit auto-check while typing up to 6 digits.
+     */
+    @Synchronized
+    fun checkPinSilently(inputPin: String): PinVerifyResult? {
+        val now = timeProvider()
+        if (now < lockoutUntilTimestamp) {
+            val remainingSec = ((lockoutUntilTimestamp - now) + 999) / 1000
+            return PinVerifyResult.LockedOut(remainingSec)
+        }
+        val saltBase64 = storage.getSalt() ?: return PinVerifyResult.PinNotSet
+        val realHashBase64 = storage.getRealPinHash() ?: return PinVerifyResult.PinNotSet
+        val duressHashBase64 = storage.getDuressPinHash() ?: return PinVerifyResult.PinNotSet
+
+        val saltBytes = decodeBase64(saltBase64) ?: return PinVerifyResult.PinNotSet
+        val realHash = decodeBase64(realHashBase64) ?: return PinVerifyResult.PinNotSet
+        val duressHash = decodeBase64(duressHashBase64) ?: return PinVerifyResult.PinNotSet
+        val inputHash = hashPin(inputPin, saltBytes)
+
+        if (constantTimeEquals(inputHash, realHash)) {
+            resetAttempts()
+            auditLogs.add(PinAuditEntry(event = "PIN_VERIFY_SUCCESS", details = "Real PIN verified"))
+            return PinVerifyResult.SuccessReal
+        }
+        if (constantTimeEquals(inputHash, duressHash)) {
+            resetAttempts()
+            auditLogs.add(PinAuditEntry(event = "DURESS_TRIGGERED", details = "Duress PIN verified - emergency escalation"))
+            return PinVerifyResult.SuccessDuress
+        }
+        return null
+    }
+
+    @Synchronized
     fun verifyPin(inputPin: String): PinVerifyResult {
         val now = timeProvider()
         if (now < lockoutUntilTimestamp) {
@@ -68,32 +113,39 @@ class PinManager(
             return PinVerifyResult.PinNotSet
         }
 
-        val saltBytes = decodeBase64(saltBase64)
+        val saltBytes = decodeBase64(saltBase64) ?: return PinVerifyResult.PinNotSet
+        val realHash = decodeBase64(realHashBase64) ?: return PinVerifyResult.PinNotSet
+        val duressHash = decodeBase64(duressHashBase64) ?: return PinVerifyResult.PinNotSet
         val inputHash = hashPin(inputPin, saltBytes)
-        val realHash = decodeBase64(realHashBase64)
-        val duressHash = decodeBase64(duressHashBase64)
 
         if (constantTimeEquals(inputHash, realHash)) {
             resetAttempts()
+            auditLogs.add(PinAuditEntry(event = "PIN_VERIFY_SUCCESS", details = "Real PIN verified"))
             return PinVerifyResult.SuccessReal
         }
 
         if (constantTimeEquals(inputHash, duressHash)) {
             resetAttempts()
+            auditLogs.add(PinAuditEntry(event = "DURESS_TRIGGERED", details = "Duress PIN verified - emergency escalation"))
             return PinVerifyResult.SuccessDuress
         }
 
         failedAttempts++
+        storage.saveFailedAttempts(failedAttempts)
         if (failedAttempts >= MAX_FAILED_ATTEMPTS) {
             lockoutUntilTimestamp = now + LOCKOUT_DURATION_MS
+            storage.saveLockoutUntil(lockoutUntilTimestamp)
             val remainingSec = LOCKOUT_DURATION_MS / 1000
+            auditLogs.add(PinAuditEntry(event = "PIN_LOCKOUT_TRIGGERED", details = "Failed attempts exceeded. Locked out for $remainingSec s"))
             return PinVerifyResult.LockedOut(remainingSec)
         }
 
         val attemptsRemaining = MAX_FAILED_ATTEMPTS - failedAttempts
+        auditLogs.add(PinAuditEntry(event = "PIN_INCORRECT", details = "$attemptsRemaining attempts remaining"))
         return PinVerifyResult.Incorrect(attemptsRemaining)
     }
 
+    @Synchronized
     fun getRemainingLockoutSeconds(): Long {
         val now = timeProvider()
         return if (now < lockoutUntilTimestamp) {
@@ -103,20 +155,30 @@ class PinManager(
         }
     }
 
+    @Synchronized
     fun resetAttempts() {
         failedAttempts = 0
         lockoutUntilTimestamp = 0L
+        storage.saveFailedAttempts(0)
+        storage.saveLockoutUntil(0L)
     }
 
+    @Synchronized
     fun clearPins() {
         storage.clear()
         resetAttempts()
     }
 
     private fun hashPin(pin: String, salt: ByteArray): ByteArray {
-        val spec = PBEKeySpec(pin.toCharArray(), salt, PBKDF2_ITERATIONS, KEY_LENGTH_BITS)
-        val factory = SecretKeyFactory.getInstance(PBKDF2_ALGORITHM)
-        return factory.generateSecret(spec).encoded
+        val chars = pin.toCharArray()
+        val spec = PBEKeySpec(chars, salt, PBKDF2_ITERATIONS, KEY_LENGTH_BITS)
+        return try {
+            val factory = SecretKeyFactory.getInstance(PBKDF2_ALGORITHM)
+            factory.generateSecret(spec).encoded
+        } finally {
+            spec.clearPassword()
+            chars.fill('\u0000')
+        }
     }
 
     private fun constantTimeEquals(a: ByteArray, b: ByteArray): Boolean {
@@ -127,8 +189,12 @@ class PinManager(
         return Base64.getEncoder().encodeToString(bytes)
     }
 
-    private fun decodeBase64(str: String): ByteArray {
-        return Base64.getDecoder().decode(str)
+    private fun decodeBase64(str: String): ByteArray? {
+        return try {
+            Base64.getDecoder().decode(str)
+        } catch (e: IllegalArgumentException) {
+            null
+        }
     }
 
     companion object {

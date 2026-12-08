@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -32,7 +33,8 @@ data class OnboardingUiState(
 class OnboardingViewModel @Inject constructor(
     private val contactRepository: ContactRepository,
     private val settingsRepository: SettingsRepository,
-    private val pinManager: PinManager
+    private val pinManager: PinManager,
+    private val smsSender: com.safeguard.app.domain.alert.sender.SmsSender
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(OnboardingUiState())
@@ -61,7 +63,7 @@ class OnboardingViewModel @Inject constructor(
         clearError()
 
         when (current) {
-            1 -> {
+            2 -> {
                 // Must have at least 1 contact
                 if (contacts.value.isEmpty()) {
                     _uiState.value = _uiState.value.copy(
@@ -70,7 +72,7 @@ class OnboardingViewModel @Inject constructor(
                     return false
                 }
             }
-            2 -> {
+            3 -> {
                 // Presets must not be empty
                 if (_uiState.value.presetL1.isBlank() || _uiState.value.presetL2.isBlank()) {
                     _uiState.value = _uiState.value.copy(
@@ -85,7 +87,7 @@ class OnboardingViewModel @Inject constructor(
                     )
                 }
             }
-            3 -> {
+            4 -> {
                 // Validate and save PINs
                 val state = _uiState.value
                 if (state.realPin != state.realPinConfirm) {
@@ -103,7 +105,7 @@ class OnboardingViewModel @Inject constructor(
                     return false
                 }
             }
-            6 -> {
+            7 -> {
                 // Final step (Self-test) completes onboarding
                 viewModelScope.launch {
                     settingsRepository.setOnboardingCompleted(true)
@@ -113,7 +115,7 @@ class OnboardingViewModel @Inject constructor(
             }
         }
 
-        if (current < 6) {
+        if (current < 7) {
             _uiState.value = _uiState.value.copy(currentStep = current + 1)
             return true
         }
@@ -156,6 +158,25 @@ class OnboardingViewModel @Inject constructor(
     fun updateContact(contact: Contact) {
         viewModelScope.launch {
             contactRepository.updateContact(contact)
+        }
+    }
+
+    fun setContactVerified(contact: Contact, isVerified: Boolean) {
+        viewModelScope.launch {
+            contactRepository.setContactVerified(contact.id, isVerified)
+        }
+    }
+
+    fun sendVerificationTestAlert(contact: Contact, onResult: (Boolean) -> Unit = {}) {
+        viewModelScope.launch {
+            val msg = "SafeGuard Verification: Hi ${contact.name}, this is a test alert to verify your emergency contact number. Please reply to confirm reception."
+            val currentSettings = settingsRepository.settingsFlow.first()
+            val success = smsSender.sendDirectTestSms(
+                phone = contact.phone,
+                messageText = msg,
+                simSubId = currentSettings.simSubId
+            )
+            onResult(success)
         }
     }
 

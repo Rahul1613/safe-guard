@@ -33,9 +33,9 @@ data class ChannelResultEntity(
     fun toDomain(): ChannelResult = ChannelResult(
         id = id,
         sessionId = sessionId,
-        channel = ChannelType.valueOf(channel),
+        channel = runCatching { ChannelType.valueOf(channel) }.getOrDefault(ChannelType.SMS),
         contactId = contactId,
-        status = DeliveryStatus.valueOf(status),
+        status = runCatching { DeliveryStatus.valueOf(status) }.getOrDefault(DeliveryStatus.FAILED),
         error = error,
         timestamp = timestamp
     )

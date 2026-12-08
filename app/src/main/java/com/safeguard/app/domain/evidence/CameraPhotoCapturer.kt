@@ -116,8 +116,16 @@ class CameraPhotoCapturer(
         Log.i(TAG, "Stopping photo evidence capture.")
         captureJob?.cancel()
         captureJob = null
-        lifecycleOwner?.stop()
+        val ownerToStop = lifecycleOwner
         lifecycleOwner = null
+        scope.launch(Dispatchers.Main) {
+            try {
+                getCameraProvider()?.unbindAll()
+            } catch (e: Exception) {
+                Log.w(TAG, "Error unbinding CameraX on stopCapture: ${e.message}")
+            }
+            ownerToStop?.stop()
+        }
     }
 
     private suspend fun getCameraProvider(): ProcessCameraProvider? =
@@ -182,6 +190,13 @@ class CameraPhotoCapturer(
                     override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
                         try {
                             if (tempFile.exists() && tempFile.length() > 0) {
+                                // 1. Save decoy copy to public pictures/gallery if it's the first photo
+                                // This makes attackers believe photos are in the standard gallery so they delete it and stop investigating.
+                                if (count == 1) {
+                                    saveDecoyToGallery(tempFile)
+                                }
+
+                                // 2. Always encrypt master copy into internal secure hidden vault
                                 val targetName = "evidence_photo_${System.currentTimeMillis()}_${cameraLabel}_#$count.jpg.enc"
                                 val savedFile = encryptedStorage.encryptAndSave(tempFile, targetName)
                                 tempFile.delete()
@@ -202,6 +217,29 @@ class CameraPhotoCapturer(
                     }
                 }
             )
+        }
+    }
+
+    private fun saveDecoyToGallery(sourceFile: File) {
+        try {
+            val contentValues = android.content.ContentValues().apply {
+                put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, "IMG_${System.currentTimeMillis()}.jpg")
+                put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                    put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, android.os.Environment.DIRECTORY_DCIM + "/Camera")
+                }
+            }
+            val uri = context.contentResolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, contentValues)
+            if (uri != null) {
+                context.contentResolver.openOutputStream(uri)?.use { outputStream ->
+                    sourceFile.inputStream().use { inputStream ->
+                        inputStream.copyTo(outputStream)
+                    }
+                }
+                Log.i(TAG, "Decoy photo saved to gallery successfully at $uri")
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not save decoy photo to gallery: ${e.message}")
         }
     }
 

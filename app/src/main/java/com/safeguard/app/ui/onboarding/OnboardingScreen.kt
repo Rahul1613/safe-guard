@@ -45,6 +45,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.safeguard.app.R
 import com.safeguard.app.data.local.security.PermissionManager
+import com.safeguard.app.ui.onboarding.screens.AppTutorialScreen
 import com.safeguard.app.ui.onboarding.screens.BrandGuideScreen
 import com.safeguard.app.ui.onboarding.screens.ContactsScreen
 import com.safeguard.app.ui.onboarding.screens.PermissionWizardScreen
@@ -62,12 +63,15 @@ fun OnboardingScreen(
     onOnboardingFinished: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
     val contacts by viewModel.contacts.collectAsState()
-    val totalSteps = 7
+    val totalSteps = 8
 
-    if (uiState.isCompleted) {
-        onOnboardingFinished()
+    androidx.compose.runtime.LaunchedEffect(uiState.isCompleted) {
+        if (uiState.isCompleted) {
+            onOnboardingFinished()
+        }
     }
 
     Scaffold(
@@ -129,7 +133,8 @@ fun OnboardingScreen(
             ) { step ->
                 when (step) {
                     0 -> WelcomeScreen()
-                    1 -> ContactsScreen(
+                    1 -> AppTutorialScreen()
+                    2 -> ContactsScreen(
                         contacts = contacts,
                         onAddContact = { name, phone, telegramId ->
                             viewModel.addContact(name, phone, telegramId)
@@ -139,15 +144,27 @@ fun OnboardingScreen(
                         },
                         onEditContact = { contact ->
                             viewModel.updateContact(contact)
+                        },
+                        onVerifyContact = { contact, verified ->
+                            viewModel.setContactVerified(contact, verified)
+                        },
+                        onSendTestSms = { contact ->
+                            viewModel.sendVerificationTestAlert(contact) { success ->
+                                android.widget.Toast.makeText(
+                                    context,
+                                    if (success) "Test SMS sent to ${contact.name}" else "Failed to send test SMS (check SMS permission/SIM)",
+                                    android.widget.Toast.LENGTH_SHORT
+                                ).show()
+                            }
                         }
                     )
-                    2 -> PresetMessagesScreen(
+                    3 -> PresetMessagesScreen(
                         presetL1 = uiState.presetL1,
                         presetL2 = uiState.presetL2,
                         onPresetL1Change = { viewModel.updatePresetL1(it) },
                         onPresetL2Change = { viewModel.updatePresetL2(it) }
                     )
-                    3 -> PinSetupScreen(
+                    4 -> PinSetupScreen(
                         realPin = uiState.realPin,
                         realPinConfirm = uiState.realPinConfirm,
                         duressPin = uiState.duressPin,
@@ -157,12 +174,12 @@ fun OnboardingScreen(
                         onDuressPinChange = { viewModel.updateDuressPin(it) },
                         onDuressPinConfirmChange = { viewModel.updateDuressPinConfirm(it) }
                     )
-                    4 -> PermissionWizardScreen(
+                    5 -> PermissionWizardScreen(
                         permissionManager = permissionManager,
                         onAllRequiredGranted = { viewModel.nextStep() }
                     )
-                    5 -> BrandGuideScreen()
-                    6 -> TriggerSelfTestScreen(
+                    6 -> BrandGuideScreen()
+                    7 -> TriggerSelfTestScreen(
                         onTestPassed = { viewModel.clearError() }
                     )
                 }

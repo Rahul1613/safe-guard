@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Sms
 import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -38,6 +39,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -82,6 +84,8 @@ fun PermissionWizardScreen(
     var isOverlayGranted by remember { mutableStateOf(permissionManager.isOverlayPermissionGranted()) }
     var isBatteryOptIgnored by remember { mutableStateOf(permissionManager.isIgnoringBatteryOptimizations()) }
     var isAccessibilityEnabled by remember { mutableStateOf(permissionManager.isAccessibilityServiceEnabled()) }
+    var showAccessibilityDisclosureDialog by remember { mutableStateOf(false) }
+    var showSmsDisclosureDialog by remember { mutableStateOf(false) }
 
     fun refreshStates() {
         isSmsGranted = permissionManager.isSmsPermissionGranted()
@@ -147,7 +151,13 @@ fun PermissionWizardScreen(
             description = stringResource(R.string.perm_sms_desc),
             icon = Icons.Default.Sms,
             isGranted = isSmsGranted,
-            onRequest = { smsLauncher.launch(Manifest.permission.SEND_SMS) }
+            onRequest = {
+                if (isSmsGranted) {
+                    smsLauncher.launch(Manifest.permission.SEND_SMS)
+                } else {
+                    showSmsDisclosureDialog = true
+                }
+            }
         )
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -236,7 +246,13 @@ fun PermissionWizardScreen(
             icon = Icons.Default.Accessibility,
             isGranted = isAccessibilityEnabled,
             actionLabel = stringResource(R.string.btn_open_settings),
-            onRequest = { context.startActivity(permissionManager.createAccessibilitySettingsIntent()) }
+            onRequest = {
+                if (isAccessibilityEnabled) {
+                    context.startActivity(permissionManager.createAccessibilitySettingsIntent())
+                } else {
+                    showAccessibilityDisclosureDialog = true
+                }
+            }
         )
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -274,6 +290,94 @@ fun PermissionWizardScreen(
         }
 
         Spacer(modifier = Modifier.height(16.dp))
+    }
+
+    if (showAccessibilityDisclosureDialog) {
+        AlertDialog(
+            onDismissRequest = { showAccessibilityDisclosureDialog = false },
+            title = {
+                Text(
+                    text = stringResource(R.string.disclosure_accessibility_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column {
+                    Text(
+                        text = stringResource(R.string.disclosure_accessibility_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = stringResource(R.string.disclosure_accessibility_privacy_guarantee),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showAccessibilityDisclosureDialog = false
+                        context.startActivity(permissionManager.createAccessibilitySettingsIntent())
+                    }
+                ) {
+                    Text(stringResource(R.string.btn_agree_and_open_settings))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAccessibilityDisclosureDialog = false }) {
+                    Text(stringResource(R.string.btn_cancel))
+                }
+            }
+        )
+    }
+
+    if (showSmsDisclosureDialog) {
+        AlertDialog(
+            onDismissRequest = { showSmsDisclosureDialog = false },
+            title = {
+                Text(
+                    text = stringResource(R.string.disclosure_sms_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Column {
+                    Text(
+                        text = stringResource(R.string.disclosure_sms_body),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = stringResource(R.string.disclosure_sms_privacy_guarantee),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showSmsDisclosureDialog = false
+                        smsLauncher.launch(Manifest.permission.SEND_SMS)
+                    }
+                ) {
+                    Text(stringResource(R.string.btn_agree_and_grant))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSmsDisclosureDialog = false }) {
+                    Text(stringResource(R.string.btn_cancel))
+                }
+            }
+        )
     }
 }
 

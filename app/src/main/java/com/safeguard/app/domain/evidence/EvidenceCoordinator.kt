@@ -2,6 +2,7 @@ package com.safeguard.app.domain.evidence
 
 import android.util.Log
 import com.safeguard.app.data.local.evidence.EncryptedEvidenceStorage
+import com.safeguard.app.domain.alert.sender.GoogleDriveSender
 import com.safeguard.app.domain.alert.sender.TelegramSender
 import com.safeguard.app.domain.repository.ContactRepository
 import com.safeguard.app.domain.repository.SettingsRepository
@@ -27,6 +28,7 @@ class EvidenceCoordinator(
     private val telegramSender: TelegramSender,
     private val settingsRepository: SettingsRepository,
     private val contactRepository: ContactRepository? = null,
+    private val googleDriveSender: GoogleDriveSender? = null,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
     @Inject
@@ -36,7 +38,8 @@ class EvidenceCoordinator(
         encryptedStorage: EncryptedEvidenceStorage,
         telegramSender: TelegramSender,
         settingsRepository: SettingsRepository,
-        contactRepository: ContactRepository
+        contactRepository: ContactRepository,
+        googleDriveSender: GoogleDriveSender
     ) : this(
         audioRecorder,
         photoCapturer,
@@ -44,6 +47,7 @@ class EvidenceCoordinator(
         telegramSender,
         settingsRepository,
         contactRepository,
+        googleDriveSender,
         Dispatchers.IO
     )
     private val scope = CoroutineScope(dispatcher + SupervisorJob())
@@ -60,29 +64,41 @@ class EvidenceCoordinator(
     private fun autoDispatchEvidence(file: File) {
         scope.launch {
             val settings = settingsRepository.settingsFlow.first()
-            if (!settings.telegramEnabled) return@launch
-
-            val contacts = contactRepository?.getAllContacts()?.filter { !it.telegramChatId.isNullOrBlank() } ?: emptyList()
-            if (contacts.isEmpty()) {
-                Log.d(TAG, "No contacts configured with Telegram Chat ID for auto-evidence dispatch.")
-                return@launch
-            }
+            if (!settings.telegramEnabled && !settings.googleDriveEnabled) return@launch
 
             val decryptedBytes = encryptedStorage.decrypt(file) ?: return@launch
             val isAudio = file.name.contains("audio")
             val mimeType = if (isAudio) "audio/mp4" else "image/jpeg"
             val cleanName = file.name.removeSuffix(".enc")
 
-            contacts.forEach { contact ->
-                contact.telegramChatId?.let { chatId ->
-                    launch {
-                        val sent = telegramSender.sendDocument(
-                            chatId = chatId,
-                            fileBytes = decryptedBytes,
-                            fileName = cleanName,
-                            mimeType = mimeType
-                        )
-                        Log.i(TAG, "Auto-sent evidence $cleanName to Telegram chat $chatId: success=$sent")
+            // 1. Google Drive Upload
+            if (settings.googleDriveEnabled && googleDriveSender != null) {
+                launch {
+                    val driveSuccess = googleDriveSender.uploadEvidence(
+                        fileBytes = decryptedBytes,
+                        fileName = cleanName,
+                        mimeType = mimeType
+                    )
+                    Log.i(TAG, "Auto-uploaded evidence $cleanName to Google Drive: success=$driveSuccess")
+                }
+            }
+
+            // 2. Telegram Upload
+            if (settings.telegramEnabled) {
+                val chatIds = (contactRepository?.getAllContacts()?.mapNotNull { it.telegramChatId } ?: emptyList()) +
+                    listOfNotNull(settings.telegramChatId.takeIf { it.isNotBlank() })
+                val targetChatIds = chatIds.distinct()
+                if (targetChatIds.isNotEmpty()) {
+                    targetChatIds.forEach { chatId ->
+                        launch {
+                            val sent = telegramSender.sendDocument(
+                                chatId = chatId,
+                                fileBytes = decryptedBytes,
+                                fileName = cleanName,
+                                mimeType = mimeType
+                            )
+                            Log.i(TAG, "Auto-sent evidence $cleanName to Telegram chat $chatId: success=$sent")
+                        }
                     }
                 }
             }

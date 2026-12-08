@@ -11,3 +11,8 @@ app/build/
 .cxx
 local.properties
 google-services.json
+web/tracking/firebase-config.js
+.firebase/
+app/keystore/
+*.jks
+*.keystore

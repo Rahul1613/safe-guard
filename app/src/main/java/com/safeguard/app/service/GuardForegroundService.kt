@@ -32,6 +32,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlin.math.sqrt
@@ -45,12 +47,22 @@ class GuardForegroundService : Service(), SensorEventListener {
     @Inject
     lateinit var settingsRepository: SettingsRepository
 
+    @Inject
+    lateinit var smsSender: com.safeguard.app.domain.alert.sender.SmsSender
+
+    @Inject
+    lateinit var emergencyRecoveryManager: com.safeguard.app.domain.recovery.EmergencyRecoveryManager
+
+    @Inject
+    lateinit var crashDetectionEngine: com.safeguard.app.domain.sensor.CrashAndFallDetectionEngine
+
     private val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
-    private var wakeLock: PowerManager.WakeLock? = null
     private var sensorManager: SensorManager? = null
     private var accelerometer: Sensor? = null
-    private var mediaSession: MediaSession? = null
-    private var silentAudioTrack: AudioTrack? = null
+    private var proximitySensor: Sensor? = null
+    private var networkCallback: android.net.ConnectivityManager.NetworkCallback? = null
+    private var batteryReceiver: com.safeguard.app.receiver.BatteryReceiver? = null
+    private var isAccelerometerRegistered = false
 
     // Shake detection parameters
     private var isShakeEnabled = false
@@ -60,14 +72,22 @@ class GuardForegroundService : Service(), SensorEventListener {
 
     override fun onCreate() {
         super.onCreate()
-        acquireWakeLock()
         createNotificationChannel()
-        setupShakeDetector()
-        setupMediaSessionFallback()
+        setupSensors()
+        setupBatteryMonitor()
+        setupNetworkAndSmsRecovery()
 
         scope.launch {
             settingsRepository.settingsFlow.collect { settings ->
-                isShakeEnabled = settings.shakeEnabled
+                if (isShakeEnabled != settings.shakeEnabled) {
+                    isShakeEnabled = settings.shakeEnabled
+                    updateAccelerometerRegistration()
+                }
+                if (settings.crashDetectionEnabled && !crashDetectionEngine.isMonitoring.value) {
+                    crashDetectionEngine.startMonitoring()
+                } else if (!settings.crashDetectionEnabled && crashDetectionEngine.isMonitoring.value) {
+                    crashDetectionEngine.stopMonitoring()
+                }
             }
         }
     }
@@ -81,32 +101,122 @@ class GuardForegroundService : Service(), SensorEventListener {
         val notification = buildOngoingNotification()
         startForeground(NOTIFICATION_ID, notification)
         Log.i(TAG, "GuardForegroundService running (START_STICKY)")
+        emergencyRecoveryManager.checkAndRecover(applicationContext)
         return START_STICKY
     }
 
     override fun onDestroy() {
         super.onDestroy()
         scope.cancel()
+        crashDetectionEngine.stopMonitoring()
         sensorManager?.unregisterListener(this)
-        mediaSession?.release()
-        silentAudioTrack?.release()
-        releaseWakeLock()
+        isAccelerometerRegistered = false
+        networkCallback?.let { cb ->
+            try {
+                val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
+                cm?.unregisterNetworkCallback(cb)
+            } catch (e: Exception) {
+                Log.w(TAG, "Error unregistering network callback: ${e.message}")
+            }
+        }
+        networkCallback = null
+        batteryReceiver?.let { br ->
+            try {
+                unregisterReceiver(br)
+            } catch (e: Exception) {
+                Log.w(TAG, "Error unregistering battery receiver: ${e.message}")
+            }
+        }
+        batteryReceiver = null
         Log.i(TAG, "GuardForegroundService stopped")
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    // --- Shake Sensor Listener ---
-    private fun setupShakeDetector() {
+    private fun setupBatteryMonitor() {
+        try {
+            val receiver = com.safeguard.app.receiver.BatteryReceiver()
+            val filter = android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            } else {
+                registerReceiver(receiver, filter)
+            }
+            batteryReceiver = receiver
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to register runtime BatteryReceiver: ${e.message}")
+        }
+    }
+
+    // --- Network & Offline SMS Recovery ---
+    private fun setupNetworkAndSmsRecovery() {
+        try {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
+            val callback = object : android.net.ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: android.net.Network) {
+                    Log.i(TAG, "Network connection restored. Checking offline SMS queue...")
+                    scope.launch {
+                        smsSender.flushQueuedMessages()
+                    }
+                }
+            }
+            networkCallback = callback
+            cm?.registerDefaultNetworkCallback(callback)
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not register default network callback: ${e.message}")
+        }
+
+        // Periodic recovery check every 15s if messages are queued in offline buffer
+        scope.launch {
+            while (isActive) {
+                delay(15000L)
+                if (smsSender.hasQueuedMessages()) {
+                    smsSender.flushQueuedMessages()
+                }
+            }
+        }
+    }
+
+    // --- Shake Sensor & Pocket Proximity Listener ---
+    private fun setupSensors() {
         sensorManager = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
         accelerometer = sensorManager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
-        accelerometer?.let {
-            sensorManager?.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
+        updateAccelerometerRegistration()
+
+        // Pocket Mode Proximity Guard
+        proximitySensor = sensorManager?.getDefaultSensor(Sensor.TYPE_PROXIMITY)
+        proximitySensor?.let {
+            sensorManager?.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)
+            Log.i(TAG, "Proximity sensor registered for Pocket Mode defense")
+        }
+    }
+
+    private fun updateAccelerometerRegistration() {
+        val sm = sensorManager ?: return
+        val accel = accelerometer ?: return
+        if (isShakeEnabled && !isAccelerometerRegistered) {
+            sm.registerListener(this, accel, SensorManager.SENSOR_DELAY_UI)
+            isAccelerometerRegistered = true
+        } else if (!isShakeEnabled && isAccelerometerRegistered) {
+            sm.unregisterListener(this, accel)
+            isAccelerometerRegistered = false
         }
     }
 
     override fun onSensorChanged(event: SensorEvent?) {
-        if (!isShakeEnabled || event == null) return
+        if (event == null) return
+
+        if (event.sensor.type == Sensor.TYPE_PROXIMITY) {
+            val distance = event.values[0]
+            val maxRange = event.sensor.maximumRange
+            // When covered in pocket/bag, distance is near 0
+            val covered = distance < 3.0f || (distance < maxRange && distance < 5.0f)
+            triggerManager.isPocketCovered = covered
+            Log.d(TAG, "Proximity sensor changed: distance=$distance, covered=$covered")
+            return
+        }
+
+        if (!isShakeEnabled || event.sensor.type != Sensor.TYPE_ACCELEROMETER) return
 
         val x = event.values[0]
         val y = event.values[1]
@@ -115,15 +225,16 @@ class GuardForegroundService : Service(), SensorEventListener {
 
         if (gForce > shakeThreshold) {
             val now = System.currentTimeMillis()
-            if (now - lastShakeTime < 2000L) {
+            val delta = now - lastShakeTime
+            // Debounce individual shake peaks (250ms) to avoid counting one drop as 3 shakes
+            if (delta < 250L) return
+
+            if (delta < 2000L) {
                 shakeCount++
                 if (shakeCount >= 3) {
-                    Log.i(TAG, "3 strong shakes detected! Registering shake trigger sequence.")
+                    Log.i(TAG, "3 strong shakes detected! Registering shake escalation.")
                     shakeCount = 0
-                    // 3 shakes within 2s counts as 3 presses per spec section 2.2
-                    repeat(3) {
-                        triggerManager.onTriggerInput(source = TriggerSource.SHAKE)
-                    }
+                    triggerManager.onTriggerInput(source = TriggerSource.SHAKE)
                 }
             } else {
                 shakeCount = 1
@@ -133,68 +244,6 @@ class GuardForegroundService : Service(), SensorEventListener {
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
-
-    // --- Bluetooth Earbuds & Headset Button Listener via MediaSession ---
-    private fun setupMediaSessionFallback() {
-        try {
-            mediaSession = MediaSession(this, "SafeGuardMediaSession").apply {
-                setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS or MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS)
-                setPlaybackState(
-                    PlaybackState.Builder()
-                        .setActions(
-                            PlaybackState.ACTION_PLAY or
-                            PlaybackState.ACTION_PAUSE or
-                            PlaybackState.ACTION_PLAY_PAUSE or
-                            PlaybackState.ACTION_SKIP_TO_NEXT or
-                            PlaybackState.ACTION_SKIP_TO_PREVIOUS or
-                            PlaybackState.ACTION_FAST_FORWARD or
-                            PlaybackState.ACTION_REWIND
-                        )
-                        .setState(PlaybackState.STATE_PLAYING, 0, 1.0f)
-                        .build()
-                )
-                setCallback(object : MediaSession.Callback() {
-                    override fun onMediaButtonEvent(mediaButtonIntent: Intent): Boolean {
-                        val keyEvent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT, KeyEvent::class.java)
-                        } else {
-                            @Suppress("DEPRECATION")
-                            mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT)
-                        }
-
-                        if (keyEvent?.action == KeyEvent.ACTION_DOWN) {
-                            Log.i(TAG, "Bluetooth earbud/earpod button pressed: keyCode=${keyEvent.keyCode}")
-                            triggerManager.onTriggerInput(source = TriggerSource.BLUETOOTH_BUTTON)
-                            return true
-                        }
-                        return super.onMediaButtonEvent(mediaButtonIntent)
-                    }
-                })
-                isActive = true
-            }
-            Log.i(TAG, "MediaSession active for Bluetooth earbud / headset emergency triggers.")
-        } catch (e: Exception) {
-            Log.w(TAG, "Failed to initialize MediaSession fallback: ${e.message}")
-        }
-    }
-
-    private fun acquireWakeLock() {
-        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
-        wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SafeGuard:GuardWakeLock").apply {
-            setReferenceCounted(false)
-            acquire(24 * 60 * 60 * 1000L) // 24 hours keep-alive
-        }
-    }
-
-    private fun releaseWakeLock() {
-        try {
-            if (wakeLock?.isHeld == true) {
-                wakeLock?.release()
-            }
-        } catch (e: Exception) {
-            Log.w(TAG, "Error releasing wake lock: ${e.message}")
-        }
-    }
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -240,10 +289,14 @@ class GuardForegroundService : Service(), SensorEventListener {
             val intent = Intent(context, GuardForegroundService::class.java).apply {
                 action = ACTION_START
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    context.startForegroundService(intent)
+                } else {
+                    context.startService(intent)
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to start GuardForegroundService: ${e.message}")
             }
         }
 
@@ -251,7 +304,11 @@ class GuardForegroundService : Service(), SensorEventListener {
             val intent = Intent(context, GuardForegroundService::class.java).apply {
                 action = ACTION_STOP
             }
-            context.startService(intent)
+            try {
+                context.startService(intent)
+            } catch (e: IllegalStateException) {
+                Log.w(TAG, "GuardForegroundService not running or backgrounded during stopService: ${e.message}")
+            }
         }
     }
 }

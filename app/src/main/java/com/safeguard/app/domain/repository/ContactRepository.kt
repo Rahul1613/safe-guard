@@ -14,4 +14,5 @@ interface ContactRepository {
     suspend fun updateContact(contact: Contact)
     suspend fun deleteContact(contact: Contact)
     suspend fun deleteContactById(id: Long)
+    suspend fun setContactVerified(id: Long, isVerified: Boolean)
 }

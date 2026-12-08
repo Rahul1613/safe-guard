@@ -16,10 +16,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.NoAccounts
+import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -30,15 +31,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.safeguard.app.R
-import com.safeguard.app.ui.theme.EmergencyOrange
 import com.safeguard.app.ui.theme.RedContainer
 import com.safeguard.app.ui.theme.RedPrimary
 import com.safeguard.app.ui.theme.SafeGreen
 import com.safeguard.app.ui.theme.SafeGreenLight
 
+/**
+ * First-install-only Privacy & Zero Data Collection screen.
+ * Shown once before the tutorial and setup steps.
+ */
 @Composable
 fun WelcomeScreen(modifier: Modifier = Modifier) {
     val scrollState = rememberScrollState()
@@ -49,7 +52,6 @@ fun WelcomeScreen(modifier: Modifier = Modifier) {
             .verticalScroll(scrollState)
             .padding(24.dp)
     ) {
-        // App header icon
         Box(
             modifier = Modifier
                 .size(64.dp)
@@ -67,122 +69,110 @@ fun WelcomeScreen(modifier: Modifier = Modifier) {
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = stringResource(R.string.welcome_title),
+            text = "Welcome to SafeGuard",
             style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground
         )
 
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = stringResource(R.string.welcome_subtitle),
+            text = "Your personal, offline-first safety companion. Before we begin, here is our clear privacy promise — shown only on first install.",
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        Spacer(modifier = Modifier.height(24.dp))
+        Spacer(modifier = Modifier.height(20.dp))
 
-        // Level 1 Card
-        LevelFeatureCard(
-            title = stringResource(R.string.level1_title),
-            trigger = stringResource(R.string.level1_trigger_desc),
-            action = stringResource(R.string.level1_action_desc),
-            icon = Icons.Default.NotificationsActive,
-            iconBg = Color(0xFFFFF3E0),
-            iconColor = EmergencyOrange
+        PrivacyPromiseCard(
+            icon = Icons.Default.NoAccounts,
+            title = "No Ads. No Data Selling. No Advertising Tracking.",
+            description = "SafeGuard does NOT show ads, run analytics, or sell your personal data. We never collect contacts, messages, or background location for marketing or third parties.",
+            bgColor = SafeGreenLight,
+            iconColor = SafeGreen
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        PrivacyPromiseCard(
+            icon = Icons.Default.Lock,
+            title = "Encrypted Local Storage On Your Phone",
+            description = "Your emergency contacts, Safety & Duress PINs, medical profile, and captured photos/audio stay encrypted locally on your device — you can wipe them anytime in Settings.",
+            bgColor = Color(0xFFE3F2FD),
+            iconColor = Color(0xFF1565C0)
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        PrivacyPromiseCard(
+            icon = Icons.Default.PhoneAndroid,
+            title = "Emergency-Only Live Tracking & SIM SMS",
+            description = "Emergency SMS is sent directly via your SIM. Only when an active SOS or Safe Walk runs (if Live Tracking is ON), your live GPS location, battery %, and display name are sent via Firebase solely for your shared emergency link.",
+            bgColor = Color(0xFFFFF3E0),
+            iconColor = Color(0xFFE65100)
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        PrivacyPromiseCard(
+            icon = Icons.Default.VerifiedUser,
+            title = "Full Control & Instant Wipe",
+            description = "You choose which permissions to allow (SMS, Location, Camera, Microphone, Accessibility for hardware triggers) and you can permanently wipe all local evidence anytime in Settings.",
+            bgColor = RedContainer.copy(alpha = 0.6f),
+            iconColor = RedPrimary
         )
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Level 2 Card
-        LevelFeatureCard(
-            title = stringResource(R.string.level2_title),
-            trigger = stringResource(R.string.level2_trigger_desc),
-            action = stringResource(R.string.level2_action_desc),
-            icon = Icons.Default.Campaign,
-            iconBg = RedContainer,
-            iconColor = RedPrimary
+        Text(
+            text = "Tap Next to see a quick, one-time walkthrough of how every SafeGuard feature works.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // Privacy badge
-        Card(
-            shape = RoundedCornerShape(12.dp),
-            colors = CardDefaults.cardColors(containerColor = SafeGreenLight),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier.padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Lock,
-                    contentDescription = null,
-                    tint = SafeGreen,
-                    modifier = Modifier.size(24.dp)
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = stringResource(R.string.welcome_privacy_note),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color(0xFF1B5E20)
-                )
-            }
-        }
     }
 }
 
 @Composable
-private fun LevelFeatureCard(
-    title: String,
-    trigger: String,
-    action: String,
+private fun PrivacyPromiseCard(
     icon: ImageVector,
-    iconBg: Color,
+    title: String,
+    description: String,
+    bgColor: Color,
     iconColor: Color
 ) {
     Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = bgColor),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .background(iconBg, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = null,
-                        tint = iconColor,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Text(
-                        text = trigger,
-                        style = MaterialTheme.typography.labelLarge,
-                        color = iconColor
-                    )
-                }
-            }
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = action,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconColor,
+                modifier = Modifier
+                    .size(26.dp)
+                    .padding(top = 2.dp)
             )
+            Spacer(modifier = Modifier.width(12.dp))
+            Column {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }

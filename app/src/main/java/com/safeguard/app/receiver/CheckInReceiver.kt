@@ -29,6 +29,16 @@ class CheckInReceiver : BroadcastReceiver() {
 
         when (action) {
             ACTION_CHECK_IN_REMINDER -> {
+                val hasNotifPerm = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    androidx.core.content.ContextCompat.checkSelfPermission(
+                        context, android.Manifest.permission.POST_NOTIFICATIONS
+                    ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+                } else true
+
+                if (!hasNotifPerm) {
+                    Log.w(TAG, "POST_NOTIFICATIONS denied; skipping check-in notification & timeout to avoid silent false alarm.")
+                    return
+                }
                 Log.i(TAG, "Check-in reminder triggered. Showing notification with 10-minute timeout.")
                 createNotificationChannel(notificationManager)
                 showCheckInNotification(context, notificationManager)
@@ -44,7 +54,11 @@ class CheckInReceiver : BroadcastReceiver() {
             ACTION_CHECK_IN_TIMEOUT -> {
                 Log.e(TAG, "Check-in reminder was not acknowledged within 10 minutes! Escalating to Level 1 alert.")
                 notificationManager.cancel(NOTIFICATION_ID)
-                AlertForegroundService.startAlert(context, AlertLevel.LEVEL_1)
+                try {
+                    AlertForegroundService.startAlert(context, AlertLevel.LEVEL_1)
+                } catch (e: Exception) {
+                    Log.e(TAG, "Failed to start AlertForegroundService on check-in timeout: ${e.message}")
+                }
             }
         }
     }
@@ -97,10 +111,20 @@ class CheckInReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, timeoutMs, pendingIntent)
-        } else {
-            alarmManager.setExact(AlarmManager.RTC_WAKEUP, timeoutMs, pendingIntent)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (alarmManager.canScheduleExactAlarms()) {
+                    alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, timeoutMs, pendingIntent)
+                } else {
+                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, timeoutMs, pendingIntent)
+                }
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, timeoutMs, pendingIntent)
+            } else {
+                alarmManager.setExact(AlarmManager.RTC_WAKEUP, timeoutMs, pendingIntent)
+            }
+        } catch (e: SecurityException) {
+            Log.e(TAG, "SecurityException scheduling check-in timeout alarm: ${e.message}")
         }
     }
 

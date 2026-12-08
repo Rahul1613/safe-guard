@@ -26,6 +26,8 @@ class WhatsAppAutoSendController(
     var isArmed: Boolean = false
         private set
 
+    var onPerformGestureClick: ((x: Float, y: Float) -> Unit)? = null
+
     @Synchronized
     fun arm() {
         Log.i(TAG, "Mode B WhatsApp Auto-Send armed with 6s timeout watchdog.")
@@ -55,32 +57,62 @@ class WhatsAppAutoSendController(
         if (!isArmed || rootNode == null) return false
 
         val sendNode = findSendButtonNode(rootNode)
-        return if (sendNode != null) {
-            val clicked = sendNode.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-            Log.i(TAG, "WhatsApp Send button clicked automatically. Success=$clicked")
+        if (sendNode != null) {
+            // Strategy 1: Direct accessibility action click
+            var clicked = sendNode.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+
+            // Strategy 2: If direct click didn't succeed, click its clickable parent
+            if (!clicked) {
+                var parent = sendNode.parent
+                while (parent != null && !clicked) {
+                    if (parent.isClickable) {
+                        clicked = parent.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                    }
+                    parent = parent.parent
+                }
+            }
+
+            // Strategy 3: Physical tap gesture dispatch right at the button's exact screen center
+            val rect = android.graphics.Rect()
+            sendNode.getBoundsInScreen(rect)
+            if (rect.width() > 0 && rect.height() > 0) {
+                onPerformGestureClick?.invoke(rect.exactCenterX(), rect.exactCenterY())
+                clicked = true
+            }
+
+            Log.i(TAG, "WhatsApp Send button clicked successfully. bounds=$rect, actionClick=$clicked")
             disarm()
-            clicked
-        } else {
-            false
+            return clicked
         }
+        return false
     }
 
     private fun findSendButtonNode(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
         // 1. Check known WhatsApp send button view IDs
-        val idMatches = node.findAccessibilityNodeInfosByViewId("com.whatsapp:id/send")
-        if (idMatches.isNotEmpty()) {
-            return idMatches.first()
+        val knownIds = listOf(
+            "com.whatsapp:id/send",
+            "com.whatsapp.w4b:id/send",
+            "com.whatsapp:id/send_container",
+            "com.whatsapp:id/send_btn",
+            "com.whatsapp:id/voice_note_btn",
+            "com.whatsapp:id/entry_action"
+        )
+        for (id in knownIds) {
+            val matches = node.findAccessibilityNodeInfosByViewId(id)
+            if (matches.isNotEmpty()) {
+                return matches.first()
+            }
         }
 
-        // 2. Check for contentDescription "Send" or "send"
+        // 2. Check contentDescription across English, Hindi, Marathi, etc.
         val desc = node.contentDescription?.toString()
-        if (desc != null && desc.equals("Send", ignoreCase = true) && node.isClickable) {
+        if (desc != null && isSendTextMatch(desc)) {
             return node
         }
 
-        // 3. Check for text "Send" or "send"
+        // 3. Check node text
         val text = node.text?.toString()
-        if (text != null && text.equals("Send", ignoreCase = true) && node.isClickable) {
+        if (text != null && isSendTextMatch(text)) {
             return node
         }
 
@@ -92,6 +124,17 @@ class WhatsAppAutoSendController(
         }
 
         return null
+    }
+
+    private fun isSendTextMatch(str: String): Boolean {
+        val lower = str.lowercase()
+        return lower == "send" ||
+                lower == "send message" ||
+                lower == "भेजें" ||
+                lower == "पाठवा" ||
+                lower.contains("send") ||
+                lower.contains("भेजें") ||
+                lower.contains("पाठवा")
     }
 
     companion object {

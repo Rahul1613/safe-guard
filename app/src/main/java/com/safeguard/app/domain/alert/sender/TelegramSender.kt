@@ -62,13 +62,15 @@ class TelegramSender @Inject constructor(
             return@withContext skippedResult
         }
 
+        val cleanToken = token.trim().removePrefix("https://api.telegram.org/bot").removePrefix("bot")
+        val cleanChatId = chatId.trim()
+
         try {
-            // 1. Send Message
-            val messageUrl = "https://api.telegram.org/bot$token/sendMessage"
+            // 1. Send Message (plain text so URL params like '&' do not break entity parser)
+            val messageUrl = "https://api.telegram.org/bot$cleanToken/sendMessage"
             val formBody = FormBody.Builder()
-                .add("chat_id", chatId)
+                .add("chat_id", cleanChatId)
                 .add("text", messageText)
-                .add("parse_mode", "HTML")
                 .build()
 
             val request = Request.Builder()
@@ -76,26 +78,41 @@ class TelegramSender @Inject constructor(
                 .post(formBody)
                 .build()
 
-            val response = httpClient.newCall(request).execute()
-            if (!response.isSuccessful) {
-                val errBody = response.body?.string()
-                throw Exception("HTTP ${response.code}: $errBody")
+            httpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    val errBody = response.body?.string() ?: ""
+                    Log.e(TAG, "Telegram API error for chat $cleanChatId: HTTP ${response.code}: $errBody")
+                    val friendlyError = when {
+                        response.code == 403 || errBody.contains("bot can't initiate conversation", ignoreCase = true) ->
+                            "Telegram bot cannot message you yet. Open your bot in Telegram and tap START first."
+                        response.code == 400 && errBody.contains("chat not found", ignoreCase = true) ->
+                            "Telegram chat ID not found. Verify Chat ID or open your bot and tap START."
+                        response.code == 401 || response.code == 404 ->
+                            "Invalid Telegram Bot Token. Please check your token from @BotFather."
+                        else -> "Telegram HTTP ${response.code}: $errBody"
+                    }
+                    throw Exception(friendlyError)
+                }
             }
 
             // 2. If coordinates are available, send location as well
             if (latitude != null && longitude != null) {
-                val locUrl = "https://api.telegram.org/bot$token/sendLocation"
+                val locUrl = "https://api.telegram.org/bot$cleanToken/sendLocation"
                 val locBody = FormBody.Builder()
-                    .add("chat_id", chatId)
+                    .add("chat_id", cleanChatId)
                     .add("latitude", latitude.toString())
                     .add("longitude", longitude.toString())
                     .build()
 
                 val locRequest = Request.Builder().url(locUrl).post(locBody).build()
-                httpClient.newCall(locRequest).execute()
+                httpClient.newCall(locRequest).execute().use { locResponse ->
+                    if (!locResponse.isSuccessful) {
+                        Log.w(TAG, "Telegram sendLocation failed: HTTP ${locResponse.code}")
+                    }
+                }
             }
 
-            Log.i(TAG, "Telegram alert dispatched successfully to chat $chatId")
+            Log.i(TAG, "Telegram alert dispatched successfully to chat $cleanChatId")
             val successResult = initialResult.copy(id = resultId, status = DeliveryStatus.SENT)
             alertRepository.updateChannelResult(successResult)
             successResult
@@ -117,12 +134,14 @@ class TelegramSender @Inject constructor(
         fileName: String,
         mimeType: String
     ): Boolean = withContext(Dispatchers.IO) {
-        val token = getEffectiveBotToken() ?: return@withContext false
+        val rawToken = getEffectiveBotToken() ?: return@withContext false
+        val cleanToken = rawToken.trim().removePrefix("https://api.telegram.org/bot").removePrefix("bot")
+        val cleanChatId = chatId.trim()
         try {
-            val url = "https://api.telegram.org/bot$token/sendDocument"
+            val url = "https://api.telegram.org/bot$cleanToken/sendDocument"
             val requestBody = MultipartBody.Builder()
                 .setType(MultipartBody.FORM)
-                .addFormDataPart("chat_id", chatId)
+                .addFormDataPart("chat_id", cleanChatId)
                 .addFormDataPart(
                     "document",
                     fileName,
@@ -131,8 +150,13 @@ class TelegramSender @Inject constructor(
                 .build()
 
             val request = Request.Builder().url(url).post(requestBody).build()
-            val response = httpClient.newCall(request).execute()
-            response.isSuccessful
+            httpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    val err = response.body?.string()
+                    Log.e(TAG, "Telegram sendDocument error: HTTP ${response.code}: $err")
+                }
+                response.isSuccessful
+            }
         } catch (e: Exception) {
             Log.w(TAG, "Failed to upload document to Telegram: ${e.message}")
             false

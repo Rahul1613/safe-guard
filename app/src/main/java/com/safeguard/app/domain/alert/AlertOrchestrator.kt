@@ -15,6 +15,7 @@ import com.safeguard.app.domain.model.AlertLevel
 import com.safeguard.app.domain.model.AlertSession
 import com.safeguard.app.domain.model.CancelledBy
 import com.safeguard.app.domain.model.Settings
+import com.safeguard.app.domain.recovery.EmergencyRecoveryManager
 import com.safeguard.app.domain.repository.AlertRepository
 import com.safeguard.app.domain.repository.ContactRepository
 import com.safeguard.app.domain.repository.SettingsRepository
@@ -51,6 +52,7 @@ class AlertOrchestrator(
     private val batteryTracker: BatteryTracker? = null,
     private val firestoreTracker: FirestoreTracker? = null,
     private val evidenceCoordinator: EvidenceCoordinator? = null,
+    private val recoveryManager: EmergencyRecoveryManager? = null,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO
 ) {
     @Inject
@@ -67,7 +69,8 @@ class AlertOrchestrator(
         callOrchestrator: CallOrchestrator,
         batteryTracker: BatteryTracker,
         firestoreTracker: FirestoreTracker,
-        evidenceCoordinator: EvidenceCoordinator
+        evidenceCoordinator: EvidenceCoordinator,
+        recoveryManager: EmergencyRecoveryManager
     ) : this(
         contactRepository = contactRepository,
         alertRepository = alertRepository,
@@ -82,10 +85,12 @@ class AlertOrchestrator(
         batteryTracker = batteryTracker,
         firestoreTracker = firestoreTracker,
         evidenceCoordinator = evidenceCoordinator,
+        recoveryManager = recoveryManager,
         dispatcher = Dispatchers.IO
     )
 
     private val scope = CoroutineScope(dispatcher + SupervisorJob())
+    @Volatile
     private var activeSession: AlertSession? = null
     private var periodicJob: Job? = null
 
@@ -110,6 +115,7 @@ class AlertOrchestrator(
         val sessionId = alertRepository.createSession(session)
         val persistedSession = session.copy(id = sessionId)
         activeSession = persistedSession
+        recoveryManager?.markEmergencyActive(persistedSession.id, AlertLevel.LEVEL_1, isDuress = isDuress)
 
         evidenceCoordinator?.startEvidenceCapture()
         dispatchAlertChannels(persistedSession, isDuress, enablePeriodicUpdates, isLevel2 = false)
@@ -147,6 +153,7 @@ class AlertOrchestrator(
 
         val persistedSession = session.copy(id = sessionId)
         activeSession = persistedSession
+        recoveryManager?.markEmergencyActive(persistedSession.id, AlertLevel.LEVEL_2, isDuress = isDuress)
 
         val settings = settingsRepository.settingsFlow.first()
         val contacts = contactRepository.getAllContacts().sortedBy { it.priority }
@@ -191,8 +198,12 @@ class AlertOrchestrator(
 
         // 1. Fetch high-accuracy location with 8s timeout and last-known fallback
         val location = locationTracker.getHighAccuracyLocation(8000L)
+        if (activeSession?.id != session.id) {
+            Log.i(TAG, "Session ${session.id} cancelled during location fetch; aborting channel dispatch.")
+            return
+        }
         val mapsUrl = location?.toMapsUrl() ?: "https://maps.google.com"
-        val trackingUrl = "https://safeguard-app.web.app/t/${session.trackingToken}"
+        val trackingUrl = "https://safeguard-690f2.web.app/t/${session.trackingToken}"
 
         // Publish live telemetry to Firestore
         if (location != null) {
@@ -201,8 +212,8 @@ class AlertOrchestrator(
                 token = session.trackingToken,
                 lat = location.latitude,
                 lng = location.longitude,
-                accuracy = location.accuracy ?: 15f,
-                speed = location.speed ?: 0f,
+                accuracy = location.accuracy,
+                speed = location.speed,
                 battery = batteryLevel,
                 level = if (isLevel2) 2 else 1,
                 status = "active",
@@ -215,12 +226,16 @@ class AlertOrchestrator(
             }
         }
 
+        val driveLink = if (settings.googleDriveEnabled && settings.googleDriveFolderUrl.isNotBlank()) {
+            "\nDrive Evidence: ${settings.googleDriveFolderUrl}"
+        } else ""
+
         val messageBody = if (isDuress) {
-            "Duress code used - she may be forced to cancel. Treat this as real danger.\nEMERGENCY! I need help right now.\nLive Location: $mapsUrl\nLive Tracking: $trackingUrl"
+            "Duress code used - she may be forced to cancel. Treat this as real danger.\nEMERGENCY! I need help right now.\nLive Location: $mapsUrl\nLive Tracking: $trackingUrl$driveLink"
         } else if (isLevel2) {
-            "${settings.presetL2}\nLive Location: $mapsUrl\nLive Tracking: $trackingUrl"
+            "${settings.presetL2}\nLive Location: $mapsUrl\nLive Tracking: $trackingUrl$driveLink"
         } else {
-            "${settings.presetL1}\nLive Location: $mapsUrl\nLive Tracking: $trackingUrl"
+            "${settings.presetL1}\nLive Location: $mapsUrl\nLive Tracking: $trackingUrl$driveLink"
         }
 
         // 2. Dispatch simultaneously across all channels (isolated coroutines)
@@ -257,21 +272,21 @@ class AlertOrchestrator(
                 }
             }
 
-            // Telegram Channel if chat IDs are present
-            contacts.forEach { contact ->
-                contact.telegramChatId?.let { chatId ->
-                    launch {
-                        runCatching {
-                            telegramSender.sendTelegramAlert(
-                                sessionId = session.id,
-                                chatId = chatId,
-                                messageText = messageBody,
-                                latitude = location?.latitude,
-                                longitude = location?.longitude
-                            )
-                        }.onFailure { e ->
-                            Log.w(TAG, "Telegram channel exception: ${e.message}")
-                        }
+            // Telegram Channel if chat IDs are present (from contacts or settings)
+            val targetChatIds = (contacts.mapNotNull { it.telegramChatId } +
+                listOfNotNull(settings.telegramChatId.takeIf { it.isNotBlank() })).distinct()
+            targetChatIds.forEach { chatId ->
+                launch {
+                    runCatching {
+                        telegramSender.sendTelegramAlert(
+                            sessionId = session.id,
+                            chatId = chatId,
+                            messageText = messageBody,
+                            latitude = location?.latitude,
+                            longitude = location?.longitude
+                        )
+                    }.onFailure { e ->
+                        Log.w(TAG, "Telegram channel exception for chat $chatId: ${e.message}")
                     }
                 }
             }
@@ -304,8 +319,8 @@ class AlertOrchestrator(
                         token = session.trackingToken,
                         lat = freshLoc.latitude,
                         lng = freshLoc.longitude,
-                        accuracy = freshLoc.accuracy ?: 15f,
-                        speed = freshLoc.speed ?: 0f,
+                        accuracy = freshLoc.accuracy,
+                        speed = freshLoc.speed,
                         battery = batteryLevel,
                         level = if (session.level == AlertLevel.LEVEL_2) 2 else 1,
                         status = "active",
@@ -345,13 +360,19 @@ class AlertOrchestrator(
         flashlightStrober?.stopStrobe()
         callOrchestrator?.stopSequence()
 
-        val current = activeSession ?: return@withContext
+        val current = activeSession ?: run {
+            if (cancelledBy != CancelledBy.DURESS) {
+                recoveryManager?.markEmergencyResolved()
+            }
+            return@withContext
+        }
         val settings = settingsRepository.settingsFlow.first()
         val contacts = contactRepository.getAllContacts().sortedBy { it.priority }
 
         if (cancelledBy == CancelledBy.DURESS) {
             // Duress cancellation: UI & siren stop to fake cancel, but covert SMS is sent
-            // and silent background tracking continues.
+            // and silent background tracking continues; recovery state remains active.
+            recoveryManager?.markEmergencyActive(current.id, current.level, isDuress = true)
             Log.w(TAG, "Duress PIN entered! Silently continuing covert tracking.")
             val duressWarning = "Duress code used - she may be forced to cancel. Treat this as real danger."
             contacts.forEach { contact ->
@@ -371,7 +392,8 @@ class AlertOrchestrator(
             alertRepository.updateSession(duressSession)
             activeSession = duressSession
         } else {
-            // Normal PIN cancellation: stop periodic updates, notify contacts user is safe
+            // Normal PIN cancellation: clear recovery, stop periodic updates, notify contacts user is safe
+            recoveryManager?.markEmergencyResolved()
             periodicJob?.cancel()
             periodicJob = null
             evidenceCoordinator?.stopEvidenceCapture()

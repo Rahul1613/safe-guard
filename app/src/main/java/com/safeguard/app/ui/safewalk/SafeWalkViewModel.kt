@@ -71,7 +71,12 @@ class SafeWalkViewModel @Inject constructor(
         if (current.length < 6) {
             val updated = current + digit
             _uiState.value = _uiState.value.copy(enteredPin = updated, pinError = null)
-            if (updated.length >= 4) {
+            if (updated.length in 4..5) {
+                val silent = pinManager.checkPinSilently(updated)
+                if (silent != null) {
+                    handlePinResult(updated, silent)
+                }
+            } else if (updated.length == 6) {
                 verifyPin(updated)
             }
         }
@@ -89,7 +94,11 @@ class SafeWalkViewModel @Inject constructor(
     }
 
     private fun verifyPin(pin: String) {
-        when (val result = pinManager.verifyPin(pin)) {
+        handlePinResult(pin, pinManager.verifyPin(pin))
+    }
+
+    private fun handlePinResult(pin: String, result: PinVerifyResult) {
+        when (result) {
             is PinVerifyResult.SuccessReal -> {
                 safeWalkEngine.onPinVerified(isDuress = false)
                 SafeWalkService.stop(context)

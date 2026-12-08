@@ -2,6 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Optional Hardware Features (allows installation on tablets/Chromebooks without telephony/camera) -->
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
     <!-- Emergency Dispatch & Calls -->
     <uses-permission android:name="android.permission.SEND_SMS" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
@@ -36,8 +40,19 @@
 
     <!-- Persistence & Auto-Restart -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+
+    <queries>
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="whatsapp" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.DIAL" />
+        </intent>
+    </queries>
 
     <application
         android:name=".SafeGuardApp"
@@ -148,6 +163,16 @@
                 android:resource="@xml/safeguard_widget_info" />
         </receiver>
 
+        <!-- Headset Media Button SOS Receiver -->
+        <receiver
+            android:name=".receiver.HeadsetMediaButtonReceiver"
+            android:enabled="true"
+            android:exported="true">
+            <intent-filter android:priority="1000">
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
+
         <!-- Phase 7: Fake Incoming Call Activity -->
         <activity
             android:name=".ui.fakecall.FakeCallActivity"
@@ -185,6 +210,17 @@
                 <action android:name="com.safeguard.app.ACTION_CHECK_IN_TIMEOUT" />
             </intent-filter>
         </receiver>
+
+        <!-- FileProvider for Sharing Decrypted Evidence (e.g. WhatsApp) -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
 
     </application>
 

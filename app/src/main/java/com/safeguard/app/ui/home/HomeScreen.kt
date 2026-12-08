@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.DirectionsCar
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Navigation
 import androidx.compose.material.icons.filled.PhoneInTalk
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
@@ -44,7 +45,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -69,9 +72,12 @@ import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.safeguard.app.R
+import com.safeguard.app.domain.alert.DeviceStatusReport
+import com.safeguard.app.domain.saferoute.SafeRouteSession
 import com.safeguard.app.ui.theme.EmergencyOrange
 import com.safeguard.app.ui.theme.RedContainer
 import com.safeguard.app.ui.theme.RedPrimary
@@ -90,11 +96,13 @@ fun HomeScreen(
     onNavigateToSafeWalk: () -> Unit = {},
     onNavigateToNearbyHelp: () -> Unit = {},
     onNavigateToCabPlateOcr: () -> Unit = {},
+    onNavigateToSelfTest: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val uiState by viewModel.uiState.collectAsState()
+    val safeRouteSession by viewModel.safeRouteSession.collectAsState()
     val scrollState = rememberScrollState()
 
     DisposableEffect(lifecycleOwner) {
@@ -211,20 +219,29 @@ fun HomeScreen(
                 }
             }
 
-            // Protection Status Card
+            // Active Safe Route Journey Banner
+            if (safeRouteSession.isActive) {
+                ActiveSafeRouteCard(
+                    session = safeRouteSession,
+                    onConfirmArrival = { viewModel.confirmSafeRouteArrival() },
+                    onCancel = { viewModel.cancelSafeRoute() }
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+            }
+
+            // Protection & Device Status Monitor Card
             ProtectionStatusCard(
                 isActive = uiState.isProtectionActive,
-                onCardClicked = onNavigateToFixPermissions
+                report = uiState.selfCheckStatus?.deviceReport,
+                onCardClicked = onNavigateToFixPermissions,
+                onRunDiagnostics = onNavigateToSelfTest
             )
 
             Spacer(modifier = Modifier.height(28.dp))
 
             // Main SOS Panic Button
             SosButton(
-                onTap = {
-                    viewModel.onSosTapped()
-                    onNavigateToCountdown()
-                },
+                onTap = { viewModel.onSosTapped() },
                 onHold = { viewModel.onSosHeld() }
             )
 
@@ -277,6 +294,17 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     QuickTile(
+                        title = "Safe Route",
+                        icon = Icons.Default.Navigation,
+                        iconBg = Color(0xFFE0F2F1),
+                        iconColor = Color(0xFF00796B),
+                        modifier = Modifier.weight(1f),
+                        onClick = {
+                            viewModel.showSafeRouteDialog(true)
+                        }
+                    )
+
+                    QuickTile(
                         title = stringResource(R.string.tile_checkin),
                         icon = Icons.Default.Alarm,
                         iconBg = Color(0xFFEDE7F6),
@@ -286,7 +314,12 @@ fun HomeScreen(
                             viewModel.showCheckInDialog(true)
                         }
                     )
+                }
 
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     QuickTile(
                         title = stringResource(R.string.tile_nearby),
                         icon = Icons.Default.LocationOn,
@@ -404,12 +437,24 @@ fun HomeScreen(
             }
         )
     }
+
+    if (uiState.isSafeRouteDialogVisible) {
+        SafeRouteSharingDialog(
+            onDismiss = { viewModel.showSafeRouteDialog(false) },
+            onConfirm = { destination, eta ->
+                viewModel.startSafeRoute(destination, eta)
+                Toast.makeText(context, "Safe route journey started to $destination", Toast.LENGTH_SHORT).show()
+            }
+        )
+    }
 }
 
 @Composable
 private fun ProtectionStatusCard(
     isActive: Boolean,
-    onCardClicked: () -> Unit
+    report: DeviceStatusReport?,
+    onCardClicked: () -> Unit,
+    onRunDiagnostics: () -> Unit
 ) {
     Card(
         shape = RoundedCornerShape(16.dp),
@@ -417,57 +462,298 @@ private fun ProtectionStatusCard(
             containerColor = if (isActive) SafeGreenLight else RedContainer
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onCardClicked() }
+        modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(
                 modifier = Modifier
-                    .size(44.dp)
-                    .background(
-                        if (isActive) SafeGreen else RedPrimary,
-                        CircleShape
-                    ),
-                contentAlignment = Alignment.Center
+                    .fillMaxWidth()
+                    .clickable { onCardClicked() },
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = if (isActive) Icons.Default.CheckCircle else Icons.Default.Error,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(26.dp)
-                )
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .background(
+                            if (isActive) SafeGreen else RedPrimary,
+                            CircleShape
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = if (isActive) Icons.Default.CheckCircle else Icons.Default.Error,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(14.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (isActive) {
+                                stringResource(R.string.status_protected_title)
+                            } else {
+                                stringResource(R.string.status_unprotected_title)
+                            },
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isActive) Color(0xFF1B5E20) else RedPrimary
+                        )
+
+                        report?.let {
+                            Text(
+                                text = "${it.readinessPercentage}% Ready",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = if (it.readinessPercentage >= 80) SafeGreen else RedPrimary
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        text = if (isActive) {
+                            stringResource(R.string.status_protected_desc)
+                        } else {
+                            stringResource(R.string.status_unprotected_desc)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
 
-            Spacer(modifier = Modifier.width(14.dp))
+            // Readiness progress bar
+            report?.let { r ->
+                Spacer(modifier = Modifier.height(10.dp))
+                LinearProgressIndicator(
+                    progress = { r.readinessPercentage / 100f },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(6.dp)
+                        .background(Color.White.copy(alpha = 0.5f), RoundedCornerShape(3.dp)),
+                    color = if (r.readinessPercentage >= 80) SafeGreen else RedPrimary
+                )
 
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = if (isActive) {
-                        stringResource(R.string.status_protected_title)
+                Spacer(modifier = Modifier.height(12.dp))
+
+                // Diagnostic indicators chips
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    StatusPill(
+                        label = if (r.isGpsAvailable) "GPS OK" else "GPS Off",
+                        isOk = r.isGpsAvailable
+                    )
+                    StatusPill(
+                        label = if (r.isSmsCapable) "SMS OK" else "SMS Error",
+                        isOk = r.isSmsCapable
+                    )
+                    StatusPill(
+                        label = r.simStateDescription,
+                        isOk = r.isSimReady
+                    )
+                    StatusPill(
+                        label = if (r.isBatteryOptimizationIgnored) "Battery OK" else "Batt Restr",
+                        isOk = r.isBatteryOptimizationIgnored
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val lastTestText = if (r.lastTestTimestamp > 0L) {
+                        val fmt = java.text.SimpleDateFormat("MMM dd, hh:mm a", java.util.Locale.getDefault())
+                        "Last test: ${fmt.format(java.util.Date(r.lastTestTimestamp))}"
                     } else {
-                        stringResource(R.string.status_unprotected_title)
-                    },
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isActive) Color(0xFF1B5E20) else RedPrimary
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = if (isActive) {
-                        stringResource(R.string.status_protected_desc)
-                    } else {
-                        stringResource(R.string.status_unprotected_desc)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                        "Not tested yet"
+                    }
+
+                    Text(
+                        text = lastTestText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    TextButton(onClick = onRunDiagnostics) {
+                        Text("Diagnostics & Test Mode", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
             }
         }
     }
+}
+
+@Composable
+private fun StatusPill(label: String, isOk: Boolean) {
+    Box(
+        modifier = Modifier
+            .background(
+                if (isOk) SafeGreen.copy(alpha = 0.15f) else RedPrimary.copy(alpha = 0.15f),
+                RoundedCornerShape(6.dp)
+            )
+            .padding(horizontal = 6.dp, vertical = 2.dp)
+    ) {
+        Text(
+            text = label,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Medium,
+            color = if (isOk) Color(0xFF1B5E20) else RedPrimary
+        )
+    }
+}
+
+@Composable
+private fun ActiveSafeRouteCard(
+    session: SafeRouteSession,
+    onConfirmArrival: () -> Unit,
+    onCancel: () -> Unit
+) {
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFE0F2F1)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .background(Color(0xFF00796B), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Navigation,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Safe Route Active",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF004D40)
+                    )
+                    Text(
+                        text = "En route to: ${session.destination} (${session.remainingMinutes}m remaining)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFF004D40).copy(alpha = 0.8f)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Button(
+                    onClick = onConfirmArrival,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00796B)),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(imageVector = Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Confirm Arrival", fontWeight = FontWeight.Bold)
+                }
+
+                OutlinedButton(
+                    onClick = onCancel,
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text("Cancel")
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SafeRouteSharingDialog(
+    onDismiss: () -> Unit,
+    onConfirm: (destination: String, etaMinutes: Int) -> Unit
+) {
+    var destination by remember { mutableStateOf("") }
+    var selectedEta by remember { mutableIntStateOf(30) }
+
+    val etaOptions = listOf(
+        15 to "15 mins",
+        30 to "30 mins",
+        45 to "45 mins",
+        60 to "1 hour"
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Safe Route Sharing", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = "Share your journey destination and ETA with emergency contacts. They will receive live tracking coordinates and safe arrival confirmation.",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                OutlinedTextField(
+                    value = destination,
+                    onValueChange = { destination = it },
+                    label = { Text("Destination (e.g., Home, Office, Hostel)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    text = "Estimated Travel Time",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    etaOptions.forEach { (minutes, label) ->
+                        FilterChip(
+                            selected = selectedEta == minutes,
+                            onClick = { selectedEta = minutes },
+                            label = { Text(label, fontSize = 12.sp) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    if (destination.isNotBlank()) {
+                        onConfirm(destination.trim(), selectedEta)
+                    }
+                }
+            ) {
+                Text("Start Journey")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
 }
 
 @Composable

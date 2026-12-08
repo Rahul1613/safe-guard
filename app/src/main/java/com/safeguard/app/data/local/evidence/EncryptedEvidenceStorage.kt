@@ -149,6 +149,30 @@ class EncryptedEvidenceStorage(
         return count
     }
 
+    /**
+     * Purges evidence older than [retentionDays] to prevent storing sensitive data forever.
+     */
+    fun purgeExpiredEvidence(retentionDays: Int = 7): Int {
+        val cutoff = System.currentTimeMillis() - (retentionDays * 24 * 60 * 60 * 1000L)
+        var count = 0
+        getAllEvidenceFiles().forEach { file ->
+            if (file.lastModified() < cutoff && file.delete()) {
+                count++
+            }
+        }
+        if (count > 0) {
+            Log.i(TAG, "Purged $count expired evidence files older than $retentionDays days.")
+        }
+        return count
+    }
+
+    /**
+     * Safely logs evidence capture failure without blocking or halting emergency dispatch.
+     */
+    fun recordCaptureFailure(type: String, reason: String) {
+        Log.w(TAG, "Evidence capture failure recorded for type=$type: $reason")
+    }
+
     companion object {
         private const val TAG = "EncryptedEvidence"
         private const val KEYSTORE_PROVIDER = "AndroidKeyStore"

@@ -240,17 +240,11 @@
     <!-- Firebase SDK (Compat for simple static CDN integration) -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <script src="firebase-config.js"></script>
 
     <script>
-        // 1. Firebase Spark Config (Replace with project credentials or runtime config)
-        const firebaseConfig = {
-            apiKey: "AIzaSyDummyKeyForLiveTrackingClient",
-            authDomain: "safeguard-app.firebaseapp.com",
-            projectId: "safeguard-app",
-            storageBucket: "safeguard-app.appspot.com",
-            messagingSenderId: "1234567890",
-            appId: "1:1234567890:web:abcdef"
-        };
+        // 1. Firebase Spark Config (loaded from gitignored firebase-config.js)
+        const firebaseConfig = window.SAFEGUARD_FIREBASE_CONFIG || {};
 
         let db = null;
         try {

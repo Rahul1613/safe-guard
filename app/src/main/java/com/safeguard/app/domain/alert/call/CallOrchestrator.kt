@@ -189,7 +189,8 @@ class CallOrchestrator @Inject constructor(
                         disableSpeakerphone()
                     } else {
                         // Call was rejected, unanswered, or lasted under 20s -> advance
-                        scope.launch {
+                        dialingJob?.cancel()
+                        dialingJob = scope.launch {
                             delay(2500L) // Brief pause before dialing next
                             if (isSequenceRunning) {
                                 currentContactIndex++
@@ -304,6 +305,7 @@ class CallOrchestrator @Inject constructor(
             }
             _callState.value = CallSequenceState.Completed
             isSequenceRunning = false
+            unregisterTelephonyStateListener()
         }
     }
 

@@ -55,4 +55,8 @@ class ContactRepositoryImpl @Inject constructor(
     override suspend fun deleteContactById(id: Long) {
         contactDao.deleteContactById(id)
     }
+
+    override suspend fun setContactVerified(id: Long, isVerified: Boolean) {
+        contactDao.setContactVerified(id, isVerified)
+    }
 }

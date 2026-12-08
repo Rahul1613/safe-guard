@@ -79,7 +79,7 @@ fun SosButton(
                             }
                             val completed = tryAwaitRelease()
                             animJob.cancel()
-                            if (!completed || holdProgress.value >= 0.98f) {
+                            if (completed && holdProgress.value >= 0.98f) {
                                 triggerHaptic(300)
                                 onHold()
                             }

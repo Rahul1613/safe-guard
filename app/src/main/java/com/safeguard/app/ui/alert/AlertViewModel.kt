@@ -1,5 +1,6 @@
 package com.safeguard.app.ui.alert
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.safeguard.app.domain.alert.AlertOrchestrator
@@ -9,7 +10,9 @@ import com.safeguard.app.domain.model.ChannelResult
 import com.safeguard.app.domain.pin.PinManager
 import com.safeguard.app.domain.pin.PinVerifyResult
 import com.safeguard.app.domain.repository.AlertRepository
+import com.safeguard.app.service.AlertForegroundService
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,12 +32,17 @@ sealed class CountdownState {
 
 @HiltViewModel
 class AlertViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val alertOrchestrator: AlertOrchestrator,
     private val pinManager: PinManager,
     private val alertRepository: AlertRepository
 ) : ViewModel() {
 
-    private val _countdownState = MutableStateFlow<CountdownState>(CountdownState.CountingDown(8))
+    companion object {
+        const val COUNTDOWN_SECONDS = 12
+    }
+
+    private val _countdownState = MutableStateFlow<CountdownState>(CountdownState.CountingDown(COUNTDOWN_SECONDS))
     val countdownState: StateFlow<CountdownState> = _countdownState.asStateFlow()
 
     private val _pinInput = MutableStateFlow("")
@@ -42,6 +50,9 @@ class AlertViewModel @Inject constructor(
 
     private val _pinError = MutableStateFlow<String?>(null)
     val pinError: StateFlow<String?> = _pinError.asStateFlow()
+
+    private val _showStopPinPad = MutableStateFlow(false)
+    val showStopPinPad: StateFlow<Boolean> = _showStopPinPad.asStateFlow()
 
     private var countdownJob: Job? = null
 
@@ -60,29 +71,72 @@ class AlertViewModel @Inject constructor(
             initialValue = emptyList()
         )
 
-    init {
+    private var countdownStarted = false
+
+    fun ensureCountdownStarted() {
+        if (countdownStarted) return
+        countdownStarted = true
+        if (alertOrchestrator.currentSession != null) {
+            _countdownState.value = CountdownState.AlertDispatched
+            return
+        }
         startCountdown()
     }
 
     private fun startCountdown() {
         countdownJob?.cancel()
         countdownJob = viewModelScope.launch {
-            for (i in 8 downTo 1) {
+            for (i in COUNTDOWN_SECONDS downTo 1) {
                 _countdownState.value = CountdownState.CountingDown(i)
                 delay(1000L)
             }
-            // Expired -> Dispatch real Level 1 alert
-            _countdownState.value = CountdownState.AlertDispatched
-            alertOrchestrator.startLevel1Alert(isDuress = false)
+            dispatchNow()
         }
+    }
+
+    fun dispatchNow() {
+        countdownJob?.cancel()
+        _pinInput.value = ""
+        _pinError.value = null
+        _showStopPinPad.value = false
+        _countdownState.value = CountdownState.AlertDispatched
+        if (alertOrchestrator.currentSession == null) {
+            viewModelScope.launch {
+                alertOrchestrator.startLevel1Alert(isDuress = false)
+            }
+        }
+    }
+
+    fun openStopPinPad() {
+        _pinInput.value = ""
+        _pinError.value = null
+        _showStopPinPad.value = true
+    }
+
+    fun closeStopPinPad() {
+        _pinInput.value = ""
+        _pinError.value = null
+        _showStopPinPad.value = false
     }
 
     fun onPinDigit(digit: Char) {
         if (_pinInput.value.length < 6) {
             _pinInput.value += digit
-            if (_pinInput.value.length >= 4) {
+            val len = _pinInput.value.length
+            if (len in 4..5) {
+                val silent = pinManager.checkPinSilently(_pinInput.value)
+                if (silent != null) {
+                    handlePinResult(silent)
+                }
+            } else if (len == 6) {
                 verifyCurrentPin()
             }
+        }
+    }
+
+    fun submitPin() {
+        if (_pinInput.value.length >= 4) {
+            verifyCurrentPin()
         }
     }
 
@@ -94,11 +148,15 @@ class AlertViewModel @Inject constructor(
     }
 
     private fun verifyCurrentPin() {
-        val result = pinManager.verifyPin(_pinInput.value)
+        handlePinResult(pinManager.verifyPin(_pinInput.value))
+    }
+
+    private fun handlePinResult(result: PinVerifyResult) {
         when (result) {
             is PinVerifyResult.SuccessReal -> {
                 countdownJob?.cancel()
                 _countdownState.value = CountdownState.CancelledReal
+                AlertForegroundService.stopAlert(context, CancelledBy.PIN)
                 viewModelScope.launch {
                     alertOrchestrator.cancelAlert(CancelledBy.PIN)
                 }
@@ -107,8 +165,13 @@ class AlertViewModel @Inject constructor(
                 countdownJob?.cancel()
                 // Looks identical to cancel in UI, but secretly initiates silent alert
                 _countdownState.value = CountdownState.FakeCancelledDuress
+                AlertForegroundService.stopAlert(context, CancelledBy.DURESS)
                 viewModelScope.launch {
-                    alertOrchestrator.startLevel1Alert(isDuress = true)
+                    if (alertOrchestrator.currentSession == null) {
+                        alertOrchestrator.startLevel1Alert(isDuress = true)
+                    } else {
+                        alertOrchestrator.cancelAlert(CancelledBy.DURESS)
+                    }
                 }
             }
             is PinVerifyResult.Incorrect -> {
@@ -123,6 +186,10 @@ class AlertViewModel @Inject constructor(
                 // If not set, allow cancel for safety
                 countdownJob?.cancel()
                 _countdownState.value = CountdownState.CancelledReal
+                AlertForegroundService.stopAlert(context, CancelledBy.PIN)
+                viewModelScope.launch {
+                    alertOrchestrator.cancelAlert(CancelledBy.PIN)
+                }
             }
         }
     }

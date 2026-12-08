@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SafeGuard - Executive 4-Slide Pitch Presentation</title>
+    <style>
+        :root {
+            --bg: #0b0f19;
+            --card-bg: #151d30;
+            --primary: #ef4444;
+            --blue: #3b82f6;
+            --green: #22c55e;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        body { background: #000; color: var(--text-main); display: flex; flex-direction: column; align-items: center; padding: 40px 20px; }
+        
+        .nav-controls { position: fixed; bottom: 20px; background: rgba(21, 29, 48, 0.95); backdrop-filter: blur(10px); padding: 10px 24px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.15); display: flex; gap: 16px; align-items: center; z-index: 100; box-shadow: 0 10px 30px rgba(0,0,0,0.8); }
+        .nav-btn { background: var(--primary); color: white; border: none; padding: 8px 18px; border-radius: 20px; cursor: pointer; font-weight: 700; transition: transform 0.1s; }
+        .nav-btn:hover { transform: scale(1.05); }
+        .slide-counter { font-size: 14px; font-weight: 600; color: var(--text-muted); }
+
+        .slide-deck { width: 100%; max-width: 1200px; display: flex; flex-direction: column; gap: 50px; }
+        .slide { width: 100%; aspect-ratio: 16 / 9; background: var(--bg); border-radius: 20px; padding: 48px; border: 1px solid rgba(255,255,255,0.08); box-shadow: 0 20px 50px rgba(0,0,0,0.6); position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; }
+
+        .slide-badge { display: inline-block; padding: 6px 14px; background: var(--card-bg); border: 1px solid var(--primary); border-radius: 12px; font-size: 11px; font-weight: 800; color: var(--primary); text-transform: uppercase; margin-bottom: 12px; width: fit-content; }
+        .slide-title { font-size: 30px; font-weight: 800; color: white; margin-bottom: 24px; }
+
+        /* Slide 1 Styles */
+        .s1-container { display: flex; gap: 40px; align-items: center; flex: 1; }
+        .s1-logo { width: 280px; height: 280px; border-radius: 24px; object-fit: contain; }
+        .s1-text h1 { font-size: 44px; font-weight: 900; margin-bottom: 6px; }
+        .s1-text h3 { font-size: 20px; color: var(--primary); margin-bottom: 20px; font-weight: 700; }
+        .prob-list { list-style: none; font-size: 15px; color: #cbd5e1; }
+        .prob-list li { margin-bottom: 8px; }
+
+        /* Slide 2 Styles */
+        .s2-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; flex: 1; }
+        .trigger-card { background: var(--card-bg); border-radius: 16px; padding: 24px; border-top: 4px solid var(--primary); }
+        .trigger-card.blue { border-top-color: var(--blue); }
+        .trigger-card.green { border-top-color: var(--green); }
+        .trigger-card h3 { font-size: 19px; margin-bottom: 4px; }
+        .trigger-card .subtitle { font-size: 11px; font-weight: 800; text-transform: uppercase; margin-bottom: 14px; color: var(--primary); }
+        .trigger-card.blue .subtitle { color: var(--blue); }
+        .trigger-card.green .subtitle { color: var(--green); }
+        .trigger-card ul { list-style: none; font-size: 13px; color: var(--text-muted); }
+        .trigger-card ul li { margin-bottom: 8px; }
+
+        /* Slide 3 Styles */
+        .s3-grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); gap: 16px; flex: 1; }
+        .feat-box { background: var(--card-bg); border-radius: 14px; padding: 18px; border: 1px solid rgba(255,255,255,0.06); }
+        .feat-box h4 { font-size: 16px; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+        .feat-box p { font-size: 12px; color: var(--text-muted); line-height: 1.5; }
+
+        /* Slide 4 Styles */
+        .s4-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; flex: 1; }
+        .s4-box { background: var(--card-bg); border-radius: 16px; padding: 24px; }
+        .s4-box h3 { font-size: 18px; margin-bottom: 14px; }
+        .sec-item { margin-bottom: 12px; }
+        .sec-item strong { display: block; font-size: 13px; color: white; }
+        .sec-item span { font-size: 12px; color: var(--text-muted); }
+        .comp-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        .comp-table th, .comp-table td { padding: 8px 10px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.06); }
+        .comp-table th { color: var(--blue); font-weight: 700; }
+        .comp-table .sg-col { color: var(--green); font-weight: 700; }
+
+        .slide-footer { font-size: 12px; color: var(--text-muted); border-top: 1px solid rgba(255,255,255,0.08); padding-top: 12px; display: flex; justify-content: space-between; }
+    </style>
+</head>
+<body>
+
+<div class="slide-deck">
+
+    <!-- SLIDE 1 -->
+    <div class="slide" id="slide1">
+        <div>
+            <div class="slide-badge">EXECUTIVE SUMMARY</div>
+            <div class="s1-container">
+                <img src="logo.png" alt="SafeGuard" class="s1-logo">
+                <div class="s1-text">
+                    <h1>SafeGuard</h1>
+                    <h3>The All-in-One Offline Personal, Road & Medical Lifesaver</h3>
+                    <div style="font-size: 13px; font-weight: 800; color: var(--text-muted); margin-bottom: 10px; text-transform: uppercase;">The Core Problem With Existing Safety Apps:</div>
+                    <ul class="prob-list">
+                        <li>🔴 <strong>Screen Dependency:</strong> In 90% of real assaults or bike accidents, victims CANNOT unlock their phone.</li>
+                        <li>🔴 <strong>Internet Fragility:</strong> Most apps fail when data is unavailable (basements, remote highways).</li>
+                        <li>🔴 <strong>Privacy Invasions:</strong> Tracking apps harvest 24/7 background location data on external servers.</li>
+                        <li>🔴 <strong>Fragmented Tools:</strong> Women safety, crash detection, and medical ICE apps exist separately.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="slide-footer">
+            <span>SafeGuard Architecture • Built with Kotlin & Jetpack Compose</span>
+            <span style="color: var(--green); font-weight: 700;">100% Offline • Zero Cloud Leaks • English, Marathi & Hindi</span>
+        </div>
+    </div>
+
+    <!-- SLIDE 2 -->
+    <div class="slide" id="slide2">
+        <div>
+            <div class="slide-badge">HARDWARE-FIRST INNOVATION</div>
+            <div class="slide-title">Discreet Hardware Triggers: Activating Help Without Touching Screen</div>
+            <div class="s2-grid">
+                <div class="trigger-card">
+                    <h3>3s Volume Key Chord</h3>
+                    <div class="subtitle">PRIMARY LOCK-SCREEN TRIGGER</div>
+                    <ul>
+                        <li>• Hold Vol Up + Vol Down for 3s while locked in pocket.</li>
+                        <li>• AccessibilityService listens ONLY to hardware button events.</li>
+                        <li>• <strong>Pocket Mode:</strong> Proximity sensor prevents accidental triggers in pockets.</li>
+                        <li>• <strong>Call/Music Immunity:</strong> Songs or call volume changes never fire false SOS.</li>
+                    </ul>
+                </div>
+                <div class="trigger-card blue">
+                    <h3>Headset 4-Click SOS</h3>
+                    <div class="subtitle">HANDS-IN-POCKET COMMUTE</div>
+                    <ul>
+                        <li>• Click Earphones/Bluetooth Play button 4 times rapidly.</li>
+                        <li>• Discreetly fires emergency alert while phone is zipped in backpack.</li>
+                        <li>• <strong>Haptic Feedback:</strong> Two distinct vibration pulses confirm dispatch.</li>
+                        <li>• Instant audio mute prevents attacker from knowing alert fired.</li>
+                    </ul>
+                </div>
+                <div class="trigger-card green">
+                    <h3>Automated Crash Sensor</h3>
+                    <div class="subtitle">VEHICLE COLLISION DETECTION</div>
+                    <ul>
+                        <li>• Hardware Accelerometer & Gyroscope monitor G-Force 24/7.</li>
+                        <li>• Detects high-speed collision (&gt;3.8G spike + angular rotation).</li>
+                        <li>• 30-second cancellation window gives user time to cancel false alarms.</li>
+                        <li>• <strong>If Unconscious:</strong> Auto-dispatches GPS coordinates to family & dials 108.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="slide-footer">
+            <span>Slide 2 of 4</span>
+            <span>Reliable Under Life-Critical Constraints</span>
+        </div>
+    </div>
+
+    <!-- SLIDE 3 -->
+    <div class="slide" id="slide3">
+        <div>
+            <div class="slide-badge">MULTI-THREAT PROTECTION</div>
+            <div class="slide-title">Comprehensive 360° Safety Suite Built For Real Life</div>
+            <div class="s3-grid">
+                <div class="feat-box">
+                    <h4>📞 Fake Incoming Call</h4>
+                    <p>Discreetly schedule incoming call from "Dad" in 15s or 30s. Authentic ringtone and call screen to safely excuse yourself from uncomfortable environments.</p>
+                </div>
+                <div class="feat-box">
+                    <h4>⏱️ SafeWalk Timer</h4>
+                    <p>Set a 15-min countdown before walking dark streets. Enter PIN on arrival. If stopped or kidnapped and timer expires, Level 2 sirens and SOS auto-escalate.</p>
+                </div>
+                <div class="feat-box">
+                    <h4>🚗 Cab Plate OCR Scanner</h4>
+                    <p>Snap cab or auto license plate when boarding. Automatically extracts vehicle number and texts live location to emergency contacts with one tap.</p>
+                </div>
+                <div class="feat-box">
+                    <h4>🩺 Lock-Screen Medical ICE</h4>
+                    <p>In Case of Emergency: Doctors & paramedics can view Blood Group (O+, B+), severe allergies, and doctor contacts without unlocking phone.</p>
+                </div>
+                <div class="feat-box">
+                    <h4>👴 Senior Citizen Fall Guard</h4>
+                    <p>Sensors detect sudden hard fall (&gt;2.4G) followed by stillness. Sends urgent home alert to sons/daughters even if victim cannot reach their phone.</p>
+                </div>
+                <div class="feat-box">
+                    <h4>📸 Decoy Gallery Trap</h4>
+                    <p>Attacker snatches phone and deletes photo in Gallery thinking evidence is gone. Real master photos & audio are locked in AES-256 vault for police FIR.</p>
+                </div>
+            </div>
+        </div>
+        <div class="slide-footer">
+            <span>Slide 3 of 4</span>
+            <span>Women • Commuters • Riders • Senior Citizens</span>
+        </div>
+    </div>
+
+    <!-- SLIDE 4 -->
+    <div class="slide" id="slide4">
+        <div>
+            <div class="slide-badge">SECURITY & MARKET SUPERIORITY</div>
+            <div class="slide-title">Privacy by Architecture & Market Superiority</div>
+            <div class="s4-grid">
+                <div class="s4-box" style="border: 1px solid var(--green);">
+                    <h3 style="color: var(--green);">100% Private & Banking Isolated</h3>
+                    <div class="sec-item">
+                        <strong>✔ No Sign-Up / Zero Account Required</strong>
+                        <span>Users don't provide emails, passwords or identity. Direct app usage.</span>
+                    </div>
+                    <div class="sec-item">
+                        <strong>✔ Isolated from GPay & Banking Apps</strong>
+                        <span>canRetrieveWindowContent is disabled. SafeGuard CANNOT read screen text or UPI PINs.</span>
+                    </div>
+                    <div class="sec-item">
+                        <strong>✔ Covert Duress PIN Defense</strong>
+                        <span>Entering duress PIN visually closes app while covertly dispatching high-priority silent SOS.</span>
+                    </div>
+                    <div class="sec-item">
+                        <strong>✔ Zero Cloud Leakage / No Ads</strong>
+                        <span>Data stays strictly inside device private AES-256 encrypted sandbox.</span>
+                    </div>
+                </div>
+
+                <div class="s4-box" style="border: 1px solid var(--blue);">
+                    <h3 style="color: var(--blue);">Competitive Advantage Over Market</h3>
+                    <table class="comp-table">
+                        <thead>
+                            <tr>
+                                <th>Capability</th>
+                                <th>Market Apps</th>
+                                <th class="sg-col">SafeGuard</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>3s Volume Pocket Trigger</td>
+                                <td>❌ Touch Screen Only</td>
+                                <td class="sg-col">✅ In-Pocket Hardware</td>
+                            </tr>
+                            <tr>
+                                <td>Offline SMS Delivery</td>
+                                <td>❌ Requires 4G/WiFi</td>
+                                <td class="sg-col">✅ 2G / No Internet</td>
+                            </tr>
+                            <tr>
+                                <td>Vehicle Crash Detection</td>
+                                <td>❌ Separate Paid App</td>
+                                <td class="sg-col">✅ Built-in Sensors</td>
+                            </tr>
+                            <tr>
+                                <td>Attacker Decoy Trap</td>
+                                <td>❌ Non-Existent</td>
+                                <td class="sg-col">✅ Dual-Vault Trap</td>
+                            </tr>
+                            <tr>
+                                <td>Language Support</td>
+                                <td>❌ English Only</td>
+                                <td class="sg-col">✅ English, मराठी, हिन्दी</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="slide-footer">
+            <span>Slide 4 of 4 • Conclusion</span>
+            <span style="color: var(--green); font-weight: 700;">SafeGuard: Production Ready for Millions</span>
+        </div>
+    </div>
+
+</div>
+
+</body>
+</html>

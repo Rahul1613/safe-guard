@@ -39,65 +39,53 @@ class PressCounterTest {
     }
 
     @Test
-    fun `test 2 presses swallows keys and triggers Level 1 after window timeout`() {
+    fun `test 2 and 3 presses do not trigger false alarm alerts after window timeout`() {
         val res1 = counter.registerPress()
         assertTrue(res1 is PressResult.PressAccepted)
-        assertFalse((res1 as PressResult.PressAccepted).shouldSwallowKey)
 
         currentTime += 200L
         val res2 = counter.registerPress()
         assertTrue(res2 is PressResult.PressAccepted)
         assertEquals(2, (res2 as PressResult.PressAccepted).currentCount)
-        assertTrue("Sequence of 2 presses must swallow keys", res2.shouldSwallowKey)
 
         // Expire window
         currentTime += 1500L
         val timeoutResult = counter.checkWindowTimeout()
-        assertTrue(timeoutResult is PressResult.TriggerFired)
-        assertEquals(AlertLevel.LEVEL_1, (timeoutResult as PressResult.TriggerFired).level)
+        assertNull("Volume clicks must not trigger false alarm alerts", timeoutResult)
     }
 
     @Test
-    fun `test 3 presses triggers Level 1 after window timeout`() {
-        counter.registerPress()
-        currentTime += 200L
-        counter.registerPress()
-        currentTime += 200L
-        val res3 = counter.registerPress()
-
-        assertTrue(res3 is PressResult.PressAccepted)
-        assertEquals(3, (res3 as PressResult.PressAccepted).currentCount)
-        assertTrue(res3.shouldSwallowKey)
-
-        currentTime += 1500L
-        val timeoutResult = counter.checkWindowTimeout()
-        assertTrue(timeoutResult is PressResult.TriggerFired)
-        assertEquals(AlertLevel.LEVEL_1, (timeoutResult as PressResult.TriggerFired).level)
-    }
-
-    @Test
-    fun `test 4 presses triggers FAST_CALL after window timeout`() {
-        repeat(4) {
-            counter.registerPress()
-            currentTime += 150L
-        }
-
-        currentTime += 1500L
-        val timeoutResult = counter.checkWindowTimeout()
-        assertTrue(timeoutResult is PressResult.TriggerFired)
-        assertEquals(AlertLevel.FAST_CALL, (timeoutResult as PressResult.TriggerFired).level)
-    }
-
-    @Test
-    fun `test 5 presses triggers Level 2 immediately without waiting for window`() {
-        repeat(4) {
+    fun `test 4 and 5 rapid presses do not trigger false alarm alerts without dedicated gesture`() {
+        repeat(5) {
             counter.registerPress()
             currentTime += 100L
         }
-        val res5 = counter.registerPress()
-        assertTrue(res5 is PressResult.TriggerFired)
-        assertEquals(AlertLevel.LEVEL_2, (res5 as PressResult.TriggerFired).level)
-        assertEquals(0, counter.currentCount)
+        currentTime += 1500L
+        val timeoutResult = counter.checkWindowTimeout()
+        assertNull("Rapid clicks must not trigger accidental alerts", timeoutResult)
+    }
+
+    @Test
+    fun `test dedicated hold immediately triggers Level 2 emergency alert`() {
+        val res = counter.registerDedicatedHold()
+        assertTrue(res is PressResult.TriggerFired)
+        assertEquals(AlertLevel.LEVEL_2, (res as PressResult.TriggerFired).level)
+    }
+
+    @Test
+    fun `test trigger cooldown blocks duplicate triggers within cooldown window`() {
+        val res1 = counter.registerDedicatedHold()
+        assertTrue(res1 is PressResult.TriggerFired)
+
+        // Advance 10 seconds (< 30s cooldown)
+        currentTime += 10_000L
+        val res2 = counter.registerDedicatedHold()
+        assertTrue("Subsequent trigger during cooldown must be ignored", res2 is PressResult.Ignored)
+
+        // Advance beyond 30s cooldown
+        currentTime += 25_000L
+        val res3 = counter.registerDedicatedHold()
+        assertTrue("Trigger after cooldown expires must fire", res3 is PressResult.TriggerFired)
     }
 
     @Test
@@ -133,13 +121,7 @@ class PressCounterTest {
     @Test
     fun `test Level 1 escalation to Level 2 on any new trigger within 10 minutes`() {
         // Trigger Level 1
-        counter.registerPress()
-        currentTime += 200L
-        counter.registerPress()
-        currentTime += 1500L
-        val l1Result = counter.checkWindowTimeout()
-        assertTrue(l1Result is PressResult.TriggerFired)
-        assertEquals(AlertLevel.LEVEL_1, (l1Result as PressResult.TriggerFired).level)
+        counter.setLevel1Active(currentTime)
         assertTrue(counter.isLevel1Active)
 
         // 5 minutes later, any new press arrives
@@ -176,5 +158,51 @@ class PressCounterTest {
         currentTime += 1500L
         val timeoutResult = counter.checkWindowTimeout()
         assertNull("Accidental single press must not escalate to Level 2", timeoutResult)
+    }
+
+    @Test
+    fun `test alternating volume sequence Down-Up-Down immediately triggers Level 1`() {
+        // Down (25)
+        val r1 = counter.registerPress(keyCode = PressCounter.KEYCODE_VOLUME_DOWN)
+        assertTrue(r1 is PressResult.PressAccepted)
+
+        currentTime += 150L
+        // Up (24)
+        val r2 = counter.registerPress(keyCode = PressCounter.KEYCODE_VOLUME_UP)
+        assertTrue(r2 is PressResult.PressAccepted)
+
+        currentTime += 150L
+        // Down (25) -> Completes intentional alternating sequence
+        val r3 = counter.registerPress(keyCode = PressCounter.KEYCODE_VOLUME_DOWN)
+        assertTrue("Alternating Down-Up-Down sequence must immediately trigger Level 1", r3 is PressResult.TriggerFired)
+        assertEquals(AlertLevel.LEVEL_1, (r3 as PressResult.TriggerFired).level)
+        assertTrue(counter.isLevel1Active)
+    }
+
+    @Test
+    fun `test alternating volume sequence Up-Down-Up immediately triggers Level 1`() {
+        // Up (24)
+        counter.registerPress(keyCode = PressCounter.KEYCODE_VOLUME_UP)
+        currentTime += 150L
+        // Down (25)
+        counter.registerPress(keyCode = PressCounter.KEYCODE_VOLUME_DOWN)
+        currentTime += 150L
+        // Up (24) -> Completes intentional alternating sequence
+        val r3 = counter.registerPress(keyCode = PressCounter.KEYCODE_VOLUME_UP)
+        assertTrue("Alternating Up-Down-Up sequence must immediately trigger Level 1", r3 is PressResult.TriggerFired)
+        assertEquals(AlertLevel.LEVEL_1, (r3 as PressResult.TriggerFired).level)
+    }
+
+    @Test
+    fun `test same volume key pressed three times does not trigger alternating sequence`() {
+        // Down, Down, Down
+        counter.registerPress(keyCode = PressCounter.KEYCODE_VOLUME_DOWN)
+        currentTime += 150L
+        counter.registerPress(keyCode = PressCounter.KEYCODE_VOLUME_DOWN)
+        currentTime += 150L
+        val r3 = counter.registerPress(keyCode = PressCounter.KEYCODE_VOLUME_DOWN)
+        // 3 presses of the same button is PressAccepted (waiting for window timeout)
+        assertTrue(r3 is PressResult.PressAccepted)
+        assertEquals(3, (r3 as PressResult.PressAccepted).currentCount)
     }
 }

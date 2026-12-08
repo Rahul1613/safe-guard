@@ -18,11 +18,11 @@ data class AlertSessionEntity(
 ) {
     fun toDomain(): AlertSession = AlertSession(
         id = id,
-        level = AlertLevel.valueOf(level),
+        level = runCatching { AlertLevel.valueOf(level) }.getOrDefault(AlertLevel.LEVEL_1),
         startedAt = startedAt,
         endedAt = endedAt,
         trackingToken = trackingToken,
-        cancelledBy = CancelledBy.valueOf(cancelledBy)
+        cancelledBy = runCatching { CancelledBy.valueOf(cancelledBy) }.getOrDefault(CancelledBy.NONE)
     )
 
     companion object {

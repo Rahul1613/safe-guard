@@ -121,7 +121,7 @@ class AlertOrchestratorTest {
         }
 
         assertTrue("SMS must include coordinates", capturedMessages.any { it.contains("28.6139,77.209") })
-        assertTrue("SMS must include live tracking link", capturedMessages.any { it.contains("https://safeguard-app.web.app/t/") })
+        assertTrue("SMS must include live tracking link", capturedMessages.any { it.contains("https://safeguard-690f2.web.app/t/") })
         assertTrue("SMS must include preset message", capturedMessages.any { it.contains("I feel unsafe. Track me.") })
 
         // Live telemetry published to Firestore

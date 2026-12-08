@@ -113,6 +113,16 @@ class SafeWalkEngineTest {
     }
 
     @Test
+    fun `extendWalk adds duration while active`() {
+        engine.startWalk(10) // 600s
+        engine.extendWalk(5) // +300s = 900s
+        val state = engine.walkState.value
+        assertTrue(state is SafeWalkState.Active)
+        assertEquals(900, (state as SafeWalkState.Active).remainingSeconds)
+        assertEquals(900, state.totalDurationSeconds)
+    }
+
+    @Test
     fun `stopWalk returns to Idle`() {
         engine.startWalk(5)
         assertTrue(engine.isRunning)

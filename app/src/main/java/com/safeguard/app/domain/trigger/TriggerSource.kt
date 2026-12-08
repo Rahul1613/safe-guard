@@ -9,5 +9,8 @@ enum class TriggerSource {
     WIDGET,
     TILE,
     IN_APP,
-    BLUETOOTH_BUTTON
+    BLUETOOTH_BUTTON,
+    ACCIDENT_CRASH,
+    FALL_DETECTION,
+    HEADSET_BUTTON
 }

@@ -18,10 +18,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -31,6 +34,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,13 +45,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.safeguard.app.R
 import com.safeguard.app.domain.model.Contact
+import com.safeguard.app.ui.theme.EmergencyOrange
 import com.safeguard.app.ui.theme.RedContainer
 import com.safeguard.app.ui.theme.RedPrimary
+import com.safeguard.app.ui.theme.SafeGreen
+import com.safeguard.app.ui.theme.SafeGreenLight
 
 @Composable
 fun ContactsScreen(
@@ -54,6 +64,8 @@ fun ContactsScreen(
     onAddContact: (name: String, phone: String, telegramId: String?) -> Boolean,
     onDeleteContact: (Contact) -> Unit,
     onEditContact: (Contact) -> Unit = {},
+    onVerifyContact: (Contact, Boolean) -> Unit = { _, _ -> },
+    onSendTestSms: (Contact) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var showAddDialog by remember { mutableStateOf(false) }
@@ -118,7 +130,9 @@ fun ContactsScreen(
                     ContactItemCard(
                         contact = contact,
                         onEdit = { contactToEdit = contact },
-                        onDelete = { onDeleteContact(contact) }
+                        onDelete = { onDeleteContact(contact) },
+                        onVerify = { onVerifyContact(contact, !contact.isVerified) },
+                        onSendTestSms = { onSendTestSms(contact) }
                     )
                 }
             }
@@ -153,7 +167,9 @@ fun ContactsScreen(
 private fun ContactItemCard(
     contact: Contact,
     onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    onVerify: () -> Unit = {},
+    onSendTestSms: () -> Unit = {}
 ) {
     Card(
         shape = RoundedCornerShape(12.dp),
@@ -161,60 +177,128 @@ private fun ContactItemCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(RedContainer, CircleShape),
-                contentAlignment = Alignment.Center
+        Column(modifier = Modifier.padding(12.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "#${contact.priority}",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = RedPrimary
-                )
-            }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = contact.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = contact.phone,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                contact.telegramChatId?.let {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .background(if (contact.isVerified) SafeGreenLight else RedContainer, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
                     Text(
-                        text = "Telegram: $it",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary
+                        text = "#${contact.priority}",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = if (contact.isVerified) SafeGreen else RedPrimary
+                    )
+                }
+
+                Spacer(modifier = Modifier.width(12.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = contact.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        if (contact.isVerified) {
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = "Verified",
+                                tint = SafeGreen,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                    Text(
+                        text = contact.phone,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    contact.telegramChatId?.let {
+                        Text(
+                            text = "Telegram: $it",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+
+                IconButton(onClick = onEdit) {
+                    Icon(
+                        imageVector = Icons.Default.Edit,
+                        contentDescription = "Edit Contact",
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
+
+                IconButton(onClick = onDelete) {
+                    Icon(
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = stringResource(R.string.contacts_delete_content_desc),
+                        tint = MaterialTheme.colorScheme.error
                     )
                 }
             }
 
-            IconButton(onClick = onEdit) {
-                Icon(
-                    imageVector = Icons.Default.Edit,
-                    contentDescription = "Edit Contact",
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            }
+            Spacer(modifier = Modifier.height(8.dp))
 
-            IconButton(onClick = onDelete) {
-                Icon(
-                    imageVector = Icons.Default.Delete,
-                    contentDescription = stringResource(R.string.contacts_delete_content_desc),
-                    tint = MaterialTheme.colorScheme.error
-                )
+            // Verification Row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (contact.isVerified) {
+                    SuggestionChip(
+                        onClick = onVerify,
+                        label = { Text("Verified Contact", fontSize = 12.sp, color = SafeGreen) },
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Default.CheckCircle,
+                                contentDescription = null,
+                                tint = SafeGreen,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        },
+                        colors = SuggestionChipDefaults.suggestionChipColors(
+                            containerColor = SafeGreenLight.copy(alpha = 0.5f)
+                        ),
+                        border = null
+                    )
+                } else {
+                    SuggestionChip(
+                        onClick = onVerify,
+                        label = { Text("Unverified (Tap to Confirm)", fontSize = 12.sp, color = EmergencyOrange) },
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = EmergencyOrange,
+                                modifier = Modifier.size(14.dp)
+                            )
+                        },
+                        colors = SuggestionChipDefaults.suggestionChipColors(
+                            containerColor = EmergencyOrange.copy(alpha = 0.1f)
+                        ),
+                        border = null
+                    )
+
+                    TextButton(onClick = onSendTestSms) {
+                        Icon(
+                            imageVector = Icons.Default.Send,
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Send Test Alert", fontSize = 12.sp)
+                    }
+                }
             }
         }
     }

@@ -47,25 +47,28 @@ sealed class PressResult {
 class PressCounter(
     var windowMs: Long = 1500L,
     private val debounceMs: Long = 80L,
+    var cooldownMs: Long = 30000L,
     private val timeProvider: () -> Long = { System.currentTimeMillis() }
 ) {
     private var pressCount: Int = 0
     private var lastPressTime: Long = 0L
     private var lastTriggerSource: TriggerSource = TriggerSource.VOLUME_KEY
     private var activeLevel1Timestamp: Long? = null
+    private var lastAlertFiredTimestamp: Long = 0L
+    private val keyHistory = mutableListOf<Int>()
 
     val currentCount: Int get() = pressCount
     val isLevel1Active: Boolean get() = activeLevel1Timestamp != null
 
     /**
      * Registers a press from a hardware volume key or virtual trigger source.
-     *
-     * @param source Origin of the trigger (VOLUME_KEY, SHAKE, WIDGET, TILE, IN_APP).
-     * @param isRepeat True if the Android KeyEvent has repeatCount > 0.
+     * Note: Regular 2/3/4/5-clicks are NOT used to activate SOS to prevent false alarms.
+     * Only intentional alternating patterns, dedicated holds, or explicit triggers fire alerts.
      */
     fun registerPress(
         source: TriggerSource = TriggerSource.VOLUME_KEY,
-        isRepeat: Boolean = false
+        isRepeat: Boolean = false,
+        keyCode: Int = 0
     ): PressResult {
         if (isRepeat) return PressResult.Ignored
 
@@ -76,20 +79,48 @@ class PressCounter(
             return PressResult.Ignored
         }
 
+        // Trigger cooldown: Prevent repeated triggers from spamming duplicate alerts
+        if (now - lastAlertFiredTimestamp < cooldownMs && source == lastTriggerSource) {
+            // Allow shake to escalate Level 1 to Level 2 even during cooldown
+            if (!(source == TriggerSource.SHAKE && activeLevel1Timestamp != null)) {
+                return PressResult.Ignored
+            }
+        }
+
         // Check if previous press sequence timed out before this new press
         if (pressCount > 0 && (now - lastPressTime) > windowMs) {
-            // Previous sequence expired without firing (or was 1 press)
             pressCount = 0
+            keyHistory.clear()
         }
 
         pressCount++
         lastPressTime = now
         lastTriggerSource = source
 
-        // Instant Level 2 on 5 or more rapid presses
-        if (pressCount >= 5) {
-            pressCount = 0
-            activeLevel1Timestamp = null
+        // Intentional Alternating Key Pattern Detection (e.g. Down -> Up -> Down or Up -> Down -> Up)
+        // High intentionality: volume adjustment never alternates rapidly like this.
+        if (keyCode != 0 && source == TriggerSource.VOLUME_KEY) {
+            keyHistory.add(keyCode)
+            if (keyHistory.size > 5) {
+                keyHistory.removeAt(0)
+            }
+            if (keyHistory.size >= 3) {
+                val last3 = keyHistory.takeLast(3)
+                val isAlternating = (last3[0] == KEYCODE_VOLUME_DOWN && last3[1] == KEYCODE_VOLUME_UP && last3[2] == KEYCODE_VOLUME_DOWN) ||
+                                    (last3[0] == KEYCODE_VOLUME_UP && last3[1] == KEYCODE_VOLUME_DOWN && last3[2] == KEYCODE_VOLUME_UP)
+                if (isAlternating) {
+                    pressCount = 0
+                    keyHistory.clear()
+                    activeLevel1Timestamp = now
+                    lastAlertFiredTimestamp = now
+                    return PressResult.TriggerFired(AlertLevel.LEVEL_1, source)
+                }
+            }
+        }
+
+        // Dedicated direct virtual sources (IN_APP, WIDGET, TILE)
+        if (source in listOf(TriggerSource.IN_APP, TriggerSource.WIDGET, TriggerSource.TILE)) {
+            lastAlertFiredTimestamp = now
             return PressResult.TriggerFired(AlertLevel.LEVEL_2, source)
         }
 
@@ -99,52 +130,51 @@ class PressCounter(
             if (now - l1Time <= ESCALATION_WINDOW_MS) {
                 activeLevel1Timestamp = null
                 pressCount = 0
+                lastAlertFiredTimestamp = now
                 return PressResult.TriggerFired(AlertLevel.LEVEL_2, source)
             }
         }
 
-        // 2 or more presses: Swallow keys so volume does not adjust during emergency
-        val shouldSwallow = pressCount >= 2
+        // Standard volume button clicks do NOT trigger alerts on their own (0% false alarm)
         return PressResult.PressAccepted(
             currentCount = pressCount,
-            shouldSwallowKey = shouldSwallow
+            shouldSwallowKey = false
         )
     }
 
     /**
+     * Dedicated SOS Trigger: Dedicated 3-second continuous hold or Volume Up+Down chord.
+     * Fires intentional emergency alert directly with zero false-alarm risk.
+     */
+    fun registerDedicatedHold(
+        source: TriggerSource = TriggerSource.VOLUME_KEY,
+        level: AlertLevel = AlertLevel.LEVEL_2
+    ): PressResult {
+        val now = timeProvider()
+        if (now - lastAlertFiredTimestamp < cooldownMs && source == lastTriggerSource) {
+            return PressResult.Ignored
+        }
+        pressCount = 0
+        keyHistory.clear()
+        lastAlertFiredTimestamp = now
+        if (level == AlertLevel.LEVEL_1) {
+            activeLevel1Timestamp = now
+        } else {
+            activeLevel1Timestamp = null
+        }
+        return PressResult.TriggerFired(level, source)
+    }
+
+    /**
      * Checks if the active sequence window has expired.
-     * Call this when a timer fires after [windowMs] has elapsed without new presses.
+     * Normal volume adjustments expire without triggering alerts.
      */
     fun checkWindowTimeout(): PressResult? {
         val now = timeProvider()
         if (pressCount > 0 && (now - lastPressTime) >= windowMs) {
-            val count = pressCount
-            val source = lastTriggerSource
             pressCount = 0
-
-            return when {
-                // If Level 1 is already active and user pressed 2+ times, escalate to Level 2
-                activeLevel1Timestamp != null && count >= 2 -> {
-                    val l1Time = activeLevel1Timestamp!!
-                    activeLevel1Timestamp = null
-                    if (now - l1Time <= ESCALATION_WINDOW_MS) {
-                        PressResult.TriggerFired(AlertLevel.LEVEL_2, source)
-                    } else {
-                        PressResult.TriggerFired(AlertLevel.LEVEL_1, source)
-                    }
-                }
-                count in 2..3 -> {
-                    activeLevel1Timestamp = now
-                    PressResult.TriggerFired(AlertLevel.LEVEL_1, source)
-                }
-                count == 4 -> {
-                    PressResult.TriggerFired(AlertLevel.FAST_CALL, source)
-                }
-                else -> {
-                    // Single press -> completely ignored! Normal volume adjustment.
-                    null
-                }
-            }
+            keyHistory.clear()
+            return null
         }
         return null
     }
@@ -169,9 +199,12 @@ class PressCounter(
         pressCount = 0
         lastPressTime = 0L
         activeLevel1Timestamp = null
+        keyHistory.clear()
     }
 
     companion object {
         const val ESCALATION_WINDOW_MS = 10 * 60 * 1000L // 10 minutes
+        const val KEYCODE_VOLUME_UP = 24
+        const val KEYCODE_VOLUME_DOWN = 25
     }
 }

@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -5,16 +7,26 @@ plugins {
     id("com.google.dagger.hilt.android")
 }
 
+val localProps = Properties().apply {
+    val file = rootProject.file("local.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+val firebaseApiKey: String = localProps.getProperty("FIREBASE_API_KEY")
+    ?: System.getenv("FIREBASE_API_KEY")
+    ?: ""
+
 android {
     namespace = "com.safeguard.app"
-    compileSdk = 34
+    compileSdk = 35
 
     defaultConfig {
         applicationId = "com.safeguard.app"
         minSdk = 26
-        targetSdk = 34
+        targetSdk = 35
         versionCode = 1
         versionName = "1.0.0"
+
+        buildConfigField("String", "FIREBASE_API_KEY", "\"$firebaseApiKey\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -24,12 +36,20 @@ android {
 
     signingConfigs {
         create("release") {
-            val debugKeystore = file("${System.getProperty("user.home")}/.android/debug.keystore")
-            if (debugKeystore.exists()) {
-                storeFile = debugKeystore
-                storePassword = "android"
-                keyAlias = "androiddebugkey"
-                keyPassword = "android"
+            val prodKeystore = file("keystore/safeguard-release-key.jks")
+            if (prodKeystore.exists()) {
+                storeFile = prodKeystore
+                storePassword = "SafeGuardRelease2026!"
+                keyAlias = "safeguard_key"
+                keyPassword = "SafeGuardRelease2026!"
+            } else {
+                val debugKeystore = file("${System.getProperty("user.home")}/.android/debug.keystore")
+                if (debugKeystore.exists()) {
+                    storeFile = debugKeystore
+                    storePassword = "android"
+                    keyAlias = "androiddebugkey"
+                    keyPassword = "android"
+                }
             }
         }
     }

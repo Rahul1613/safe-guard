@@ -54,7 +54,7 @@ class AudioEvidenceRecorder(
             var clipCount = 0
             while (isActive && clipCount < maxClips) {
                 clipCount++
-                val tempFile = File(context.cacheDir, "temp_audio_clip.m4a")
+                val tempFile = File(context.cacheDir, "temp_audio_clip_${System.currentTimeMillis()}_$clipCount.m4a")
                 currentTempFile = tempFile
 
                 val started = startSingleClip(tempFile)
@@ -64,17 +64,20 @@ class AudioEvidenceRecorder(
                     continue
                 }
 
-                // Record for 30 seconds
-                delay(CLIP_DURATION_MS)
-
-                stopSingleClip()
-
-                // Encrypt completed clip into safe storage
-                if (tempFile.exists() && tempFile.length() > 0) {
-                    val targetName = "evidence_audio_${System.currentTimeMillis()}_clip$clipCount.m4a.enc"
-                    val savedFile = encryptedStorage.encryptAndSave(tempFile, targetName)
-                    tempFile.delete()
-                    savedFile?.let { onEvidenceFileReady?.invoke(it) }
+                try {
+                    // Record for 30 seconds
+                    delay(CLIP_DURATION_MS)
+                } finally {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+                        stopSingleClip()
+                        // Encrypt completed clip into safe storage even if cancelled early
+                        if (tempFile.exists() && tempFile.length() > 0) {
+                            val targetName = "evidence_audio_${System.currentTimeMillis()}_clip$clipCount.m4a.enc"
+                            val savedFile = encryptedStorage.encryptAndSave(tempFile, targetName)
+                            tempFile.delete()
+                            savedFile?.let { onEvidenceFileReady?.invoke(it) }
+                        }
+                    }
                 }
             }
             Log.i(TAG, "Audio evidence recording session concluded ($clipCount clips processed).")
@@ -87,12 +90,10 @@ class AudioEvidenceRecorder(
         recordingJob?.cancel()
         recordingJob = null
         stopSingleClip()
-        currentTempFile?.let {
-            if (it.exists()) it.delete()
-        }
         currentTempFile = null
     }
 
+    @Synchronized
     private fun startSingleClip(outputFile: File): Boolean {
         return try {
             if (outputFile.exists()) outputFile.delete()

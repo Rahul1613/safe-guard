@@ -28,7 +28,10 @@ class BluetoothMediaButtonReceiver : BroadcastReceiver() {
 
             if (keyEvent?.action == KeyEvent.ACTION_DOWN) {
                 Log.i(TAG, "Bluetooth headset/earbud button pressed: keyCode=${keyEvent.keyCode}")
-                triggerManager.onTriggerInput(source = TriggerSource.BLUETOOTH_BUTTON)
+                triggerManager.fireEmergencyTrigger(
+                    com.safeguard.app.domain.model.AlertLevel.LEVEL_1,
+                    TriggerSource.BLUETOOTH_BUTTON
+                )
             }
         }
     }

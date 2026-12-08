@@ -25,6 +25,8 @@ import com.safeguard.app.ui.onboarding.OnboardingViewModel
 import com.safeguard.app.ui.onboarding.screens.BrandGuideScreen
 import com.safeguard.app.ui.onboarding.screens.PermissionWizardScreen
 import com.safeguard.app.ui.onboarding.screens.TriggerSelfTestScreen
+import com.safeguard.app.ui.testmode.EmergencyTestModeScreen
+import com.safeguard.app.ui.testmode.EmergencyTestModeViewModel
 import com.safeguard.app.ui.safewalk.SafeWalkScreen
 import com.safeguard.app.ui.safewalk.SafeWalkViewModel
 import com.safeguard.app.ui.settings.ManageContactsScreen
@@ -54,7 +56,15 @@ fun SafeGuardNavGraph(
     initialRoute: String? = null,
     navController: NavHostController = rememberNavController()
 ) {
-    val startDestination = initialRoute ?: if (isOnboardingCompleted) Destinations.HOME else Destinations.ONBOARDING
+    val startDestination = if (isOnboardingCompleted) Destinations.HOME else Destinations.ONBOARDING
+
+    androidx.compose.runtime.LaunchedEffect(initialRoute) {
+        if (!initialRoute.isNullOrBlank() && initialRoute != startDestination) {
+            navController.navigate(initialRoute) {
+                launchSingleTop = true
+            }
+        }
+    }
 
     NavHost(
         navController = navController,
@@ -85,7 +95,8 @@ fun SafeGuardNavGraph(
                 onNavigateToLevel2Emergency = { navController.navigate(Destinations.LEVEL_2_EMERGENCY) },
                 onNavigateToSafeWalk = { navController.navigate(Destinations.SAFE_WALK) },
                 onNavigateToNearbyHelp = { navController.navigate(Destinations.NEARBY_HELP) },
-                onNavigateToCabPlateOcr = { navController.navigate(Destinations.CAB_PLATE_OCR) }
+                onNavigateToCabPlateOcr = { navController.navigate(Destinations.CAB_PLATE_OCR) },
+                onNavigateToSelfTest = { navController.navigate(Destinations.SELF_TEST) }
             )
         }
 
@@ -172,8 +183,10 @@ fun SafeGuardNavGraph(
         }
 
         composable(Destinations.SELF_TEST) {
-            TriggerSelfTestScreen(
-                onTestPassed = { /* feedback acknowledged */ }
+            val viewModel: EmergencyTestModeViewModel = hiltViewModel()
+            EmergencyTestModeScreen(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() }
             )
         }
 

@@ -53,27 +53,33 @@ class WhatsAppSender @Inject constructor(
             }
             val uri = Uri.parse("whatsapp://send?phone=$cleanPhone&text=$encodedText")
 
-            val intent = Intent(Intent.ACTION_VIEW, uri).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            var launched = false
+            for (pkg in listOf("com.whatsapp", "com.whatsapp.w4b")) {
+                try {
+                    val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+                        setPackage(pkg)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    }
+                    context.startActivity(intent)
+                    launched = true
+                    Log.i(TAG, "WhatsApp intent dispatched directly to $pkg for $cleanPhone")
+                    break
+                } catch (e: Exception) {
+                    Log.d(TAG, "Could not open directly with $pkg: ${e.message}")
+                }
             }
 
-            if (intent.resolveActivity(context.packageManager) != null) {
-                context.startActivity(intent)
-                Log.i(TAG, "WhatsApp intent dispatched to $cleanPhone")
-                val sentResult = initialResult.copy(id = resultId, status = DeliveryStatus.SENT)
-                alertRepository.updateChannelResult(sentResult)
-                sentResult
-            } else {
-                // Fallback to web wa.me
-                val webUri = Uri.parse("https://api.whatsapp.com/send?phone=$cleanPhone&text=$encodedText")
-                val webIntent = Intent(Intent.ACTION_VIEW, webUri).apply {
+            if (!launched) {
+                // Fallback to generic ACTION_VIEW
+                val genericIntent = Intent(Intent.ACTION_VIEW, uri).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
-                context.startActivity(webIntent)
-                val sentResult = initialResult.copy(id = resultId, status = DeliveryStatus.SENT)
-                alertRepository.updateChannelResult(sentResult)
-                sentResult
+                context.startActivity(genericIntent)
             }
+
+            val sentResult = initialResult.copy(id = resultId, status = DeliveryStatus.SENT)
+            alertRepository.updateChannelResult(sentResult)
+            sentResult
         } catch (e: Exception) {
             Log.w(TAG, "WhatsApp dispatch failed: ${e.message}")
             val failedResult = initialResult.copy(

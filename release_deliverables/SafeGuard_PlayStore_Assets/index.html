@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SafeGuard - Women & Personal Emergency Safety System</title>
+    <meta name="description" content="SafeGuard is an offline-first personal safety application. Trigger discreet SOS alerts with hardware volume buttons. Zero cloud data leaks.">
+    <style>
+        :root {
+            --primary: #dc2626;
+            --primary-dark: #991b1b;
+            --bg-dark: #0f172a;
+            --card-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --green: #22c55e;
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .logo {
+            font-size: 26px;
+            font-weight: 800;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .nav-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            margin-left: 20px;
+            font-weight: 600;
+            transition: color 0.2s;
+        }
+        .nav-links a:hover {
+            color: var(--text-main);
+        }
+        .hero {
+            text-align: center;
+            padding: 60px 0 40px;
+        }
+        .hero h1 {
+            font-size: 48px;
+            font-weight: 900;
+            margin-bottom: 16px;
+            line-height: 1.2;
+        }
+        .hero h1 span {
+            color: var(--primary);
+        }
+        .hero p {
+            font-size: 20px;
+            color: var(--text-muted);
+            max-width: 700px;
+            margin: 0 auto 32px;
+        }
+        .btn-download {
+            display: inline-block;
+            background: var(--primary);
+            color: white;
+            padding: 16px 36px;
+            font-size: 18px;
+            font-weight: 700;
+            border-radius: 12px;
+            text-decoration: none;
+            box-shadow: 0 10px 25px rgba(220, 38, 38, 0.4);
+            transition: transform 0.2s, background 0.2s;
+        }
+        .btn-download:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+            margin: 50px 0;
+        }
+        .card {
+            background: var(--card-bg);
+            padding: 28px;
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.06);
+        }
+        .card h3 {
+            font-size: 20px;
+            margin-bottom: 12px;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .card p {
+            color: var(--text-muted);
+            font-size: 15px;
+        }
+        .badge {
+            background: rgba(34, 197, 94, 0.15);
+            color: var(--green);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .privacy-section {
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 16px;
+            margin: 40px 0;
+        }
+        .privacy-section h2 {
+            color: var(--primary);
+            margin-bottom: 16px;
+        }
+        footer {
+            text-align: center;
+            padding: 40px 0;
+            color: var(--text-muted);
+            font-size: 14px;
+            border-top: 1px solid rgba(255,255,255,0.08);
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <div class="logo">
+            <img src="logo.png" alt="SafeGuard Logo" style="width: 44px; height: 44px; border-radius: 10px;"> SafeGuard
+        </div>
+        <div class="nav-links">
+            <a href="#features">Features</a>
+            <a href="privacy_policy.html">Privacy Policy</a>
+            <a href="#contact">Contact</a>
+        </div>
+    </header>
+
+    <section class="hero">
+        <span class="badge">Offline-First Personal Safety</span>
+        <h1>Mission-Critical Protection When <span>Every Second Counts</span></h1>
+        <p>Discreet hardware triggers, carrier SMS GPS dispatch without internet, and zero cloud leaks. Designed specifically for women and personal physical safety.</p>
+        <a href="SafeGuard.apk" class="btn-download">Download SafeGuard APK</a>
+    </section>
+
+    <div class="grid" id="features">
+        <div class="card">
+            <h3>🔴 Physical Button Trigger</h3>
+            <p>Press and hold both volume buttons for 3 seconds while your phone is locked in your pocket or purse. Sends an instant emergency SOS without looking at the screen.</p>
+        </div>
+        <div class="card">
+            <h3>📍 Offline GPS Tracking</h3>
+            <p>Dispatches precise coordinates and live Google Maps tracking links directly over cellular carrier SMS. Reliable even when mobile data or Wi-Fi is unavailable.</p>
+        </div>
+        <div class="card">
+            <h3>📞 Fake Incoming Call</h3>
+            <p>Simulate a realistic incoming phone call from "Dad" or chosen contact with a timer (15s, 30s) to create an immediate excuse to exit uncomfortable situations.</p>
+        </div>
+        <div class="card">
+            <h3>⏱️ SafeWalk Timer</h3>
+            <p>Travelling alone late at night? Start a countdown. If you do not enter your secret PIN before expiry, high-decibel alarms and emergency contacts are notified automatically.</p>
+        </div>
+        <div class="card">
+            <h3>🔒 Duress PIN Safety</h3>
+            <p>If forced to cancel an alert under threat, entering your secret Duress PIN visually closes the app while covertly dispatching a high-priority silent escalation alert.</p>
+        </div>
+        <div class="card">
+            <h3>🛡️ Zero Cloud Data Leakage</h3>
+            <p>All emergency contacts, encrypted PINs, and safety evidence are stored locally on your device with Jetpack Security MasterKey. No marketing trackers or external database leaks.</p>
+        </div>
+    </div>
+
+    <section class="privacy-section">
+        <h2>Our Privacy & Safety Commitment</h2>
+        <p>SafeGuard strictly adheres to user privacy. The Android AccessibilityService is utilized exclusively to listen for hardware volume hold events while the screen is locked. SafeGuard does <strong>not</strong> read, inspect, log, or transmit any typed keystrokes, personal messages, or screen contents.</p>
+        <br>
+        <p><a href="privacy_policy.html" style="color: #60a5fa; font-weight: 600;">Read our Full Google Play Compliant Privacy Policy &rarr;</a></p>
+    </section>
+
+    <footer id="contact">
+        <p>&copy; 2026 SafeGuard Open Safety Initiative. Built with care for personal safety.</p>
+        <p>Support: safeguard.safety.app@gmail.com</p>
+    </footer>
+</div>
+</body>
+</html>

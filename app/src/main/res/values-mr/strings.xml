@@ -93,7 +93,7 @@
     <string name="perm_battery_desc">फोन खिशात किंवा बॅगेत असताना अँड्रॉइडला SafeGuard बंद करण्यापासून थांबवतो.</string>
     <string name="perm_accessibility_title">ॲक्सेसीबीलिटी सेवा (व्हॉल्यूम ट्रिगर)</string>
     <string name="perm_accessibility_desc">स्क्रीन बंद असताना व्हॉल्यूम बटणे ओळखण्यासाठी ॲक्सेसीबीलिटी सेवा वापरली जाते. कोणताही खाजगी डेटा रेकॉर्ड केला जात नाही.</string>
-    <string name="accessibility_service_description">स्क्रीन लॉक असतानाही आपत्कालीन मदत ट्रिगर करण्यासाठी व्हॉल्यूम बटण दाबणे ओळखते.</string>
+    <string name="accessibility_service_description">स्क्रीन लॉक किंवा बंद असताना आपत्कालीन मदत ट्रिगर करण्यासाठी व्हॉल्यूम बटण ३ सेकंद दाबून ठेवणे किंवा व्हॉल्यूम अप+डाउन कॉर्ड ओळखते. SafeGuard स्क्रीन डेटा किंवा कीस्ट्रोक गोळा करत नाही.</string>
     <string name="widget_description">आपल्या होम स्क्रीनसाठी एका टॅपचे आपत्कालीन संकट बटण.</string>
 
     <!-- Screen 6: Brand-Specific Guide -->
@@ -261,4 +261,15 @@
     <string name="cab_banner_title">कॅब किंवा ऑटोमध्ये बसत आहात?</string>
     <string name="cab_banner_desc">आपल्या स्थानासह आपत्कालीन संपर्कांना स्वयंचलितपणे कळवण्यासाठी नंबर प्लेट स्कॅन करा.</string>
     <string name="cab_banner_btn">वाहन प्लेट स्कॅन करा</string>
+    <!-- Prominent Disclosures for Google Play Compliance -->
+    <string name="disclosure_accessibility_title">अॅक्सेसिबिलिटी सेवेद्वारे प्रत्यक्ष ट्रिगर</string>
+    <string name="disclosure_accessibility_body">स्क्रीन लॉक असताना आपत्कालीन SOS अलर्ट सुरू करण्यासाठी व्हॉल्यूम बटणे 3 सेकंद दाबून ठेवणे किंवा वारंवार दाबणे ओळखण्यासाठी SafeGuard केवळ Android AccessibilityService चा वापर करते.\n\nSafeGuard स्क्रीनवरील कोणताही मजकूर, पासवर्ड, कीस्ट्रोक्स किंवा वैयक्तिक संभाषणे वाचत नाही किंवा साठवून ठेवत नाही.</string>
+    <string name="disclosure_accessibility_privacy_guarantee">गोपनीयता हमी: कोणताही कीस्ट्रोक किंवा स्क्रीन डेटा कधीही लॉग, स्टोअर किंवा ट्रान्समिट केला जात नाही.</string>
+    <string name="btn_agree_and_open_settings">सहमत आणि सेटिंग्ज उघडा</string>
+
+    <string name="disclosure_sms_title">आपत्कालीन SOS एसएमएस पाठवणे</string>
+    <string name="disclosure_sms_body">आपत्कालीन प्रसंगी आपल्या निवडलेल्या विश्वासू संपर्कांना थेट संकट संदेश आणि रिअल-टाइम जीपीएस लोकेशन पाठवण्यासाठी SafeGuard ला SEND_SMS परवानगी आवश्यक आहे.\n\nएसएमएस थेट आपल्या सिम कार्डद्वारे केवळ संपर्कांना पाठवला जातो आणि तृतीय पक्षांशी कधीही शेअर केला जात नाही.</string>
+    <string name="disclosure_sms_privacy_guarantee">गोपनीयता हमी: एसएमएस केवळ आपत्कालीन ट्रिगर झाल्यावर निवडलेल्या संपर्कांनाच पाठवला जातो.</string>
+    <string name="btn_agree_and_grant">सहमत आणि परवानगी द्या</string>
+    <string name="btn_cancel">रद्द करा</string>
 </resources>

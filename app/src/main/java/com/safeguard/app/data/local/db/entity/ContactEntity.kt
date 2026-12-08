@@ -12,7 +12,8 @@ data class ContactEntity(
     val phone: String,
     val priority: Int,
     val telegramChatId: String? = null,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val isVerified: Boolean = false
 ) {
     fun toDomain(): Contact = Contact(
         id = id,
@@ -20,7 +21,8 @@ data class ContactEntity(
         phone = phone,
         priority = priority,
         telegramChatId = telegramChatId,
-        createdAt = createdAt
+        createdAt = createdAt,
+        isVerified = isVerified
     )
 
     companion object {
@@ -30,7 +32,8 @@ data class ContactEntity(
             phone = contact.phone,
             priority = contact.priority,
             telegramChatId = contact.telegramChatId,
-            createdAt = contact.createdAt
+            createdAt = contact.createdAt,
+            isVerified = contact.isVerified
         )
     }
 }

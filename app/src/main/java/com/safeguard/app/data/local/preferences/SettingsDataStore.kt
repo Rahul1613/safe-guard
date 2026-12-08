@@ -31,10 +31,15 @@ class SettingsDataStore @Inject constructor(
         val PRESET_L2 = stringPreferencesKey("preset_l2")
         val WINDOW_MS = longPreferencesKey("window_ms")
         val SHAKE_ENABLED = booleanPreferencesKey("shake_enabled")
+        val CRASH_DETECTION_ENABLED = booleanPreferencesKey("crash_detection_enabled")
         val SIM_SUB_ID = intPreferencesKey("sim_sub_id")
         val WHATSAPP_MODE = stringPreferencesKey("whatsapp_mode")
         val TELEGRAM_ENABLED = booleanPreferencesKey("telegram_enabled")
         val TELEGRAM_BOT_TOKEN = stringPreferencesKey("telegram_bot_token")
+        val TELEGRAM_CHAT_ID = stringPreferencesKey("telegram_chat_id")
+        val GOOGLE_DRIVE_ENABLED = booleanPreferencesKey("google_drive_enabled")
+        val GOOGLE_DRIVE_UPLOAD_URL = stringPreferencesKey("google_drive_upload_url")
+        val GOOGLE_DRIVE_FOLDER_URL = stringPreferencesKey("google_drive_folder_url")
         val TRACKING_ENABLED = booleanPreferencesKey("tracking_enabled")
         val LOW_BATTERY_PERCENT = intPreferencesKey("low_battery_percent")
         val SAFE_NOTIFY_ON_CANCEL = booleanPreferencesKey("safe_notify_on_cancel")
@@ -43,6 +48,7 @@ class SettingsDataStore @Inject constructor(
         val SILENT_MODE = booleanPreferencesKey("silent_mode")
         val IS_ONBOARDING_COMPLETED = booleanPreferencesKey("is_onboarding_completed")
         val TEST_MODE = booleanPreferencesKey("test_mode")
+        val LAST_SELF_TEST_TIMESTAMP = longPreferencesKey("last_self_test_timestamp")
     }
 
     val settingsFlow: Flow<Settings> = context.dataStore.data
@@ -59,12 +65,17 @@ class SettingsDataStore @Inject constructor(
                 presetL2 = preferences[PreferencesKeys.PRESET_L2] ?: "EMERGENCY! I need help right now.",
                 windowMs = preferences[PreferencesKeys.WINDOW_MS] ?: 1500L,
                 shakeEnabled = preferences[PreferencesKeys.SHAKE_ENABLED] ?: false,
+                crashDetectionEnabled = preferences[PreferencesKeys.CRASH_DETECTION_ENABLED] ?: false,
                 simSubId = preferences[PreferencesKeys.SIM_SUB_ID] ?: -1,
                 whatsappMode = preferences[PreferencesKeys.WHATSAPP_MODE]?.let {
                     runCatching { WhatsAppMode.valueOf(it) }.getOrDefault(WhatsAppMode.MANUAL)
                 } ?: WhatsAppMode.MANUAL,
                 telegramEnabled = preferences[PreferencesKeys.TELEGRAM_ENABLED] ?: false,
                 telegramBotToken = preferences[PreferencesKeys.TELEGRAM_BOT_TOKEN] ?: "",
+                telegramChatId = preferences[PreferencesKeys.TELEGRAM_CHAT_ID] ?: "",
+                googleDriveEnabled = preferences[PreferencesKeys.GOOGLE_DRIVE_ENABLED] ?: false,
+                googleDriveUploadUrl = preferences[PreferencesKeys.GOOGLE_DRIVE_UPLOAD_URL] ?: "",
+                googleDriveFolderUrl = preferences[PreferencesKeys.GOOGLE_DRIVE_FOLDER_URL] ?: "",
                 trackingEnabled = preferences[PreferencesKeys.TRACKING_ENABLED] ?: true,
                 lowBatteryPercent = preferences[PreferencesKeys.LOW_BATTERY_PERCENT] ?: 5,
                 safeNotifyOnCancel = preferences[PreferencesKeys.SAFE_NOTIFY_ON_CANCEL] ?: true,
@@ -72,7 +83,8 @@ class SettingsDataStore @Inject constructor(
                 userName = preferences[PreferencesKeys.USER_NAME] ?: "User",
                 silentMode = preferences[PreferencesKeys.SILENT_MODE] ?: false,
                 isOnboardingCompleted = preferences[PreferencesKeys.IS_ONBOARDING_COMPLETED] ?: false,
-                testMode = preferences[PreferencesKeys.TEST_MODE] ?: false
+                testMode = preferences[PreferencesKeys.TEST_MODE] ?: false,
+                lastSelfTestTimestamp = preferences[PreferencesKeys.LAST_SELF_TEST_TIMESTAMP] ?: 0L
             )
         }
 
@@ -82,10 +94,15 @@ class SettingsDataStore @Inject constructor(
             preferences[PreferencesKeys.PRESET_L2] = settings.presetL2
             preferences[PreferencesKeys.WINDOW_MS] = settings.windowMs
             preferences[PreferencesKeys.SHAKE_ENABLED] = settings.shakeEnabled
+            preferences[PreferencesKeys.CRASH_DETECTION_ENABLED] = settings.crashDetectionEnabled
             preferences[PreferencesKeys.SIM_SUB_ID] = settings.simSubId
             preferences[PreferencesKeys.WHATSAPP_MODE] = settings.whatsappMode.name
             preferences[PreferencesKeys.TELEGRAM_ENABLED] = settings.telegramEnabled
             preferences[PreferencesKeys.TELEGRAM_BOT_TOKEN] = settings.telegramBotToken
+            preferences[PreferencesKeys.TELEGRAM_CHAT_ID] = settings.telegramChatId
+            preferences[PreferencesKeys.GOOGLE_DRIVE_ENABLED] = settings.googleDriveEnabled
+            preferences[PreferencesKeys.GOOGLE_DRIVE_UPLOAD_URL] = settings.googleDriveUploadUrl
+            preferences[PreferencesKeys.GOOGLE_DRIVE_FOLDER_URL] = settings.googleDriveFolderUrl
             preferences[PreferencesKeys.TRACKING_ENABLED] = settings.trackingEnabled
             preferences[PreferencesKeys.LOW_BATTERY_PERCENT] = settings.lowBatteryPercent
             preferences[PreferencesKeys.SAFE_NOTIFY_ON_CANCEL] = settings.safeNotifyOnCancel
@@ -94,6 +111,7 @@ class SettingsDataStore @Inject constructor(
             preferences[PreferencesKeys.SILENT_MODE] = settings.silentMode
             preferences[PreferencesKeys.IS_ONBOARDING_COMPLETED] = settings.isOnboardingCompleted
             preferences[PreferencesKeys.TEST_MODE] = settings.testMode
+            preferences[PreferencesKeys.LAST_SELF_TEST_TIMESTAMP] = settings.lastSelfTestTimestamp
         }
     }
 

@@ -85,8 +85,12 @@ class Level2EmergencyViewModel @Inject constructor(
         if (current.length < 6 && _uiState.value.lockoutSeconds == 0) {
             val updated = current + digit
             _uiState.value = _uiState.value.copy(enteredPin = updated, pinError = null)
-            if (updated.length >= 4) {
-                // Auto verify when 4-6 digits entered if matching
+            if (updated.length in 4..5) {
+                val silent = pinManager.checkPinSilently(updated)
+                if (silent != null) {
+                    handlePinResult(updated, silent)
+                }
+            } else if (updated.length == 6) {
                 verifyPin(updated)
             }
         }
@@ -108,8 +112,11 @@ class Level2EmergencyViewModel @Inject constructor(
 
     private fun verifyPin(pin: String) {
         if (_uiState.value.lockoutSeconds > 0) return
+        handlePinResult(pin, pinManager.verifyPin(pin))
+    }
 
-        when (val result = pinManager.verifyPin(pin)) {
+    private fun handlePinResult(pin: String, result: PinVerifyResult) {
+        when (result) {
             is PinVerifyResult.SuccessReal -> {
                 Log.i(TAG, "Real PIN validated for Level 2 cancellation.")
                 viewModelScope.launch {

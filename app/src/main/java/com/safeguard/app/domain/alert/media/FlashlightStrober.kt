@@ -32,6 +32,7 @@ class FlashlightStrober @Inject constructor(
     private val cameraManager = context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager
 
     private var strobeJob: Job? = null
+    @Volatile
     private var isStrobeRunning = false
 
     val isStrobing: Boolean get() = isStrobeRunning

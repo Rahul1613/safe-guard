@@ -30,6 +30,47 @@ class FirestoreTracker @Inject constructor() {
 
     private val jsonMediaType = "application/json; charset=utf-8".toMediaType()
 
+    @Volatile
+    private var cachedIdToken: String? = null
+    @Volatile
+    private var cachedUid: String? = null
+    @Volatile
+    private var tokenExpiresAtMs: Long = 0L
+
+    private fun ensureAnonymousAuth(): Pair<String, String>? {
+        val now = System.currentTimeMillis()
+        val existingToken = cachedIdToken
+        val existingUid = cachedUid
+        if (existingToken != null && existingUid != null && now < tokenExpiresAtMs - 60_000L) {
+            return existingToken to existingUid
+        }
+
+        return runCatching {
+            val authUrl = "https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=${com.safeguard.app.BuildConfig.FIREBASE_API_KEY}"
+            val req = Request.Builder()
+                .url(authUrl)
+                .post("{\"returnSecureToken\":true}".toRequestBody(jsonMediaType))
+                .build()
+            httpClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) {
+                    Log.w(TAG, "Firebase Anonymous Auth failed: HTTP ${resp.code}")
+                    return@runCatching null
+                }
+                val body = resp.body?.string() ?: return@runCatching null
+                val json = org.json.JSONObject(body)
+                val token = json.optString("idToken")
+                val uid = json.optString("localId")
+                val expiresInSec = json.optString("expiresIn", "3600").toLongOrNull() ?: 3600L
+                if (token.isNotBlank() && uid.isNotBlank()) {
+                    cachedIdToken = token
+                    cachedUid = uid
+                    tokenExpiresAtMs = now + (expiresInSec * 1000L)
+                    token to uid
+                } else null
+            }
+        }.getOrNull()
+    }
+
     /**
      * Publishes or updates live tracking coordinates and device telemetry.
      */
@@ -37,11 +78,17 @@ class FirestoreTracker @Inject constructor() {
         projectId: String = DEFAULT_PROJECT_ID,
         session: LiveTrackingSession
     ): Boolean = withContext(Dispatchers.IO) {
+        val auth = ensureAnonymousAuth() ?: run {
+            Log.w(TAG, "Skipping Firestore publish: Anonymous Auth unavailable (offline or disabled).")
+            return@withContext false
+        }
+        val (idToken, uid) = auth
         val url = "https://firestore.googleapis.com/v1/projects/$projectId/databases/(default)/documents/sessions/${session.token}"
 
-        val jsonBody = buildFirestoreDocumentJson(session)
+        val jsonBody = buildFirestoreDocumentJson(session, uid)
         val request = Request.Builder()
             .url(url)
+            .addHeader("Authorization", "Bearer $idToken")
             .patch(jsonBody.toRequestBody(jsonMediaType))
             .build()
 
@@ -51,6 +98,9 @@ class FirestoreTracker @Inject constructor() {
                     Log.d(TAG, "Successfully published live location update for token: ${session.token}")
                     true
                 } else {
+                    if (response.code == 401 || response.code == 403) {
+                        cachedIdToken = null
+                    }
                     Log.w(TAG, "Firestore update responded with code ${response.code}: ${response.message}")
                     false
                 }
@@ -68,6 +118,8 @@ class FirestoreTracker @Inject constructor() {
         projectId: String = DEFAULT_PROJECT_ID,
         token: String
     ): Boolean = withContext(Dispatchers.IO) {
+        val auth = ensureAnonymousAuth() ?: return@withContext false
+        val (idToken, _) = auth
         val url = "https://firestore.googleapis.com/v1/projects/$projectId/databases/(default)/documents/sessions/$token?updateMask.fieldPaths=status"
 
         val jsonBody = """
@@ -80,6 +132,7 @@ class FirestoreTracker @Inject constructor() {
 
         val request = Request.Builder()
             .url(url)
+            .addHeader("Authorization", "Bearer $idToken")
             .patch(jsonBody.toRequestBody(jsonMediaType))
             .build()
 
@@ -90,8 +143,8 @@ class FirestoreTracker @Inject constructor() {
         }.getOrElse { false }
     }
 
-    private fun buildFirestoreDocumentJson(session: LiveTrackingSession): String {
-        val uid = session.ownerUid ?: "anonymous_${session.token.take(8)}"
+    private fun buildFirestoreDocumentJson(session: LiveTrackingSession, authenticatedUid: String): String {
+        val uid = escapeJson(authenticatedUid)
         val isoTimestamp = java.time.format.DateTimeFormatter.ISO_INSTANT.format(java.time.Instant.ofEpochMilli(session.updatedAt))
         return """
             {
@@ -102,7 +155,7 @@ class FirestoreTracker @Inject constructor() {
                 "speed": { "doubleValue": ${session.speed} },
                 "battery": { "integerValue": "${session.battery}" },
                 "level": { "integerValue": "${session.level}" },
-                "status": { "stringValue": "${session.status}" },
+                "status": { "stringValue": "${escapeJson(session.status)}" },
                 "userName": { "stringValue": "${escapeJson(session.userName)}" },
                 "startedAt": { "integerValue": "${session.startedAt}" },
                 "updatedAt": { "timestampValue": "$isoTimestamp" },
@@ -121,6 +174,6 @@ class FirestoreTracker @Inject constructor() {
 
     companion object {
         private const val TAG = "FirestoreTracker"
-        const val DEFAULT_PROJECT_ID = "safeguard-app"
+        const val DEFAULT_PROJECT_ID = "safeguard-690f2"
     }
 }

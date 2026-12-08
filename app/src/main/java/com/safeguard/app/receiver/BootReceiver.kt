@@ -16,7 +16,11 @@ class BootReceiver : BroadcastReceiver() {
             action == Intent.ACTION_MY_PACKAGE_REPLACED ||
             action == "android.intent.action.QUICKBOOT_POWERON"
         ) {
-            GuardForegroundService.startService(context)
+            try {
+                GuardForegroundService.startService(context)
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to start GuardForegroundService on boot ($action): ${e.message}")
+            }
         }
     }
 

@@ -116,11 +116,11 @@ Aggressive background battery managers on Chinese OEM ROMs can terminate backgro
 
 ### Prerequisites
 - JDK 17 (`/opt/homebrew/opt/openjdk@17` or standard Java 17)
-- Android SDK 34 (minSdk 26, targetSdk 34)
+- Android SDK 35 (`minSdk 26`, `targetSdk 35`)
 
-### Running Unit Tests
+### Running Unit Tests & Lint
 ```bash
-./gradlew test
+./gradlew testDebugUnitTest lintDebug
 ```
 
 ### Building Debug APK
@@ -129,13 +129,16 @@ Aggressive background battery managers on Chinese OEM ROMs can terminate backgro
 # Output: app/build/outputs/apk/debug/app-debug.apk
 ```
 
-### Building Minified Release APK
+### Building Minified Release APK & AAB
 ```bash
-./gradlew assembleRelease
+./gradlew assembleRelease bundleRelease
 # Output: app/build/outputs/apk/release/app-release.apk
 ```
 
 ---
 
-## 📄 License & Privacy
-SafeGuard is distributed as open-source safety infrastructure. For detailed privacy guidelines and cryptography specifications, see [PRIVACY.md](file:///Users/rahul/Desktop/women%20safety%20device/PRIVACY.md).
+## License, Security & Privacy
+- **License:** Distributed under the [MIT License](LICENSE).
+- **Privacy Policy:** See [docs/legal/PRIVACY.md](docs/legal/PRIVACY.md) and [privacy_policy.html](privacy_policy.html).
+- **Security:** See [SECURITY.md](SECURITY.md) for responsible disclosure guidelines.
+- **Contributing:** See [CONTRIBUTING.md](CONTRIBUTING.md) before opening pull requests.

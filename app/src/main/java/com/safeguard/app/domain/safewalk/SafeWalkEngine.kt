@@ -53,31 +53,56 @@ class SafeWalkEngine(
 
     private var walkJob: Job? = null
     private var challengeJob: Job? = null
+    @Volatile
+    private var remainingSec: Int = 0
+    @Volatile
+    private var totalDurationSec: Int = 0
 
     val isRunning: Boolean get() = _walkState.value is SafeWalkState.Active || _walkState.value is SafeWalkState.Challenge
 
     @Synchronized
-    fun startWalk(durationMinutes: Int) {
+    fun startWalk(durationMinutes: Int, escalationLevel: AlertLevel = AlertLevel.LEVEL_1) {
         stopWalk()
-        val totalSec = durationMinutes * 60
-        _walkState.value = SafeWalkState.Active(totalSec, totalSec)
-        Log.i(TAG, "Safe Walk started for $durationMinutes minutes ($totalSec seconds)")
+        totalDurationSec = durationMinutes * 60
+        remainingSec = totalDurationSec
+        _walkState.value = SafeWalkState.Active(remainingSec, totalDurationSec)
+        Log.i(TAG, "Safe Walk started for $durationMinutes minutes ($totalDurationSec seconds)")
 
         walkJob = scope.launch {
-            var remaining = totalSec
-            while (isActive && remaining > 0) {
+            while (isActive && remainingSec > 0) {
                 delay(1000L)
-                remaining--
-                _walkState.value = SafeWalkState.Active(remaining, totalSec)
+                remainingSec--
+                val currentRemaining = remainingSec
+                _walkState.value = SafeWalkState.Active(currentRemaining, totalDurationSec)
+
+                // 5-minute and 1-minute reminder vibrations
+                if (currentRemaining == 300 || currentRemaining == 60) {
+                    vibrateGentleReminder()
+                }
             }
 
-            if (remaining <= 0) {
-                startChallengePhase()
+            if (remainingSec <= 0) {
+                startChallengePhase(escalationLevel)
             }
         }
     }
 
-    private fun startChallengePhase() {
+    /**
+     * Extends the active SafeWalk timer to handle travel delays gracefully.
+     */
+    @Synchronized
+    fun extendWalk(additionalMinutes: Int) {
+        val current = _walkState.value
+        if (current is SafeWalkState.Active) {
+            val addedSec = additionalMinutes * 60
+            remainingSec += addedSec
+            totalDurationSec += addedSec
+            _walkState.value = SafeWalkState.Active(remainingSec, totalDurationSec)
+            Log.i(TAG, "SafeWalk extended by $additionalMinutes minutes. Remaining: $remainingSec s")
+        }
+    }
+
+    private fun startChallengePhase(escalationLevel: AlertLevel = AlertLevel.LEVEL_1) {
         Log.w(TAG, "Safe Walk timer expired! Starting 30s emergency challenge")
         vibrateChallengeAlarm()
         _walkState.value = SafeWalkState.Challenge(CHALLENGE_DURATION_SECONDS)
@@ -91,15 +116,15 @@ class SafeWalkEngine(
             }
 
             if (challengeLeft <= 0) {
-                escalateToLevel2()
+                escalate(escalationLevel)
             }
         }
     }
 
-    private fun escalateToLevel2() {
-        Log.e(TAG, "Safe Walk 30s challenge expired without PIN! Escalating to LEVEL 2 Emergency Alert")
+    private fun escalate(level: AlertLevel = AlertLevel.LEVEL_1) {
+        Log.e(TAG, "Safe Walk 30s challenge expired without PIN! Escalating to $level alert")
         _walkState.value = SafeWalkState.Escalated
-        AlertForegroundService.startAlert(context, AlertLevel.LEVEL_2, isDuress = false)
+        AlertForegroundService.startAlert(context, level, isDuress = false)
     }
 
     @Synchronized
@@ -124,6 +149,16 @@ class SafeWalkEngine(
         challengeJob = null
         if (_walkState.value !is SafeWalkState.Idle && _walkState.value !is SafeWalkState.Escalated) {
             _walkState.value = SafeWalkState.Idle
+        }
+    }
+
+    private fun vibrateGentleReminder() {
+        val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            vibrator?.vibrate(VibrationEffect.createOneShot(200, VibrationEffect.DEFAULT_AMPLITUDE))
+        } else {
+            @Suppress("DEPRECATION")
+            vibrator?.vibrate(200)
         }
     }
 

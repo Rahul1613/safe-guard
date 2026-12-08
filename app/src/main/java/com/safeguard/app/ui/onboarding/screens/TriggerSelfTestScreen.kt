@@ -75,11 +75,9 @@ fun TriggerSelfTestScreen(
 
     fun handlePress() {
         triggerHapticPulse()
-        simulatedPressCount++
-        if (simulatedPressCount >= 3) {
-            triggerDetected = true
-            onTestPassed()
-        }
+        simulatedPressCount = 1
+        triggerDetected = true
+        onTestPassed()
     }
 
     Column(

@@ -93,7 +93,7 @@
     <string name="perm_battery_desc">फ़ोन जेब या बैग में होने पर एंड्रॉइड को SafeGuard को बंद करने से रोकता है।</string>
     <string name="perm_accessibility_title">एक्सेसिबिलिटी सेवा (वॉल्यूम ट्रिगर)</string>
     <string name="perm_accessibility_desc">स्क्रीन बंद होने पर भी वॉल्यूम बटन प्रेस को पहचानने के लिए SafeGuard एक्सेसिबिलिटी का उपयोग करता है। कोई निजी डेटा रिकॉर्ड नहीं होता।</string>
-    <string name="accessibility_service_description">स्क्रीन लॉक होने पर भी आपातकालीन सहायता ट्रिगर करने के लिए वॉल्यूम बटन प्रेस का पता लगाता है।</string>
+    <string name="accessibility_service_description">स्क्रीन लॉक या बंद होने पर आपातकालीन एसओएस अलर्ट सक्रिय करने के लिए वॉल्यूम बटन को 3 सेकंड दबाए रखने या वॉल्यूम अप+डाउन कॉर्ड का पता लगाता है। SafeGuard स्क्रीन डेटा या कीस्ट्रोक एकत्र नहीं करता है।</string>
     <string name="widget_description">आपकी होम स्क्रीन के लिए एक-टैप आपातकालीन संकट बटन।</string>
 
     <!-- Screen 6: Brand-Specific Guide -->
@@ -261,4 +261,15 @@
     <string name="cab_banner_title">कैब या ऑटो में बैठ रहे हैं?</string>
     <string name="cab_banner_desc">अपनी लोकेशन के साथ आपातकालीन संपर्कों को स्वचालित रूप से सूचित करने के लिए नंबर प्लेट स्कैन करें।</string>
     <string name="cab_banner_btn">वाहन प्लेट स्कैन करें</string>
+    <!-- Prominent Disclosures for Google Play Compliance -->
+    <string name="disclosure_accessibility_title">एक्सेसिबिलिटी सेवा द्वारा फिजिकल ट्रिगर</string>
+    <string name="disclosure_accessibility_body">स्क्रीन लॉक होने पर आपातकालीन एसओएस अलर्ट शुरू करने के लिए वॉल्यूम बटन को 3 सेकंड तक दबाए रखने या बार-बार दबाने का पता लगाने के लिए SafeGuard विशेष रूप से Android AccessibilityService का उपयोग करता है।\n\nSafeGuard स्क्रीन पर दिखने वाले किसी भी टेक्स्ट, पासवर्ड, कीस्ट्रोक्स या निजी बातचीत को नहीं पढ़ता और न ही स्टोर करता है।</string>
+    <string name="disclosure_accessibility_privacy_guarantee">गोपनीयता गारंटी: कोई भी कीस्ट्रोक या स्क्रीन डेटा कभी भी रिकॉर्ड, स्टोर या शेयर नहीं किया जाता है।</string>
+    <string name="btn_agree_and_open_settings">सहमत हैं और सेटिंग्स खोलें</string>
+
+    <string name="disclosure_sms_title">आपातकालीन एसओएस एसएमएस प्रेषण</string>
+    <string name="disclosure_sms_body">सक्रिय आपात स्थिति के दौरान आपके चुने हुए आपातकालीन संपर्कों को आपके संकट संदेश और रीयल-टाइम जीपीएस लोकेशन भेजने के लिए SafeGuard को SEND_SMS अनुमति की आवश्यकता होती है।\n\nएसएमएस सीधे आपके सिम कैरियर के माध्यम से केवल आपके संपर्कों को भेजा जाता है और किसी तीसरे पक्ष के साथ कभी साझा नहीं किया जाता है।</string>
+    <string name="disclosure_sms_privacy_guarantee">गोपनीयता गारंटी: एसएमएस केवल आपातकालीन स्थिति में आपके चुने गए संपर्कों को ही भेजा जाता है।</string>
+    <string name="btn_agree_and_grant">सहमत हैं और अनुमति दें</string>
+    <string name="btn_cancel">रद्द करें</string>
 </resources>

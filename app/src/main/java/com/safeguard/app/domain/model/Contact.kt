@@ -16,5 +16,6 @@ data class Contact(
     val phone: String,
     val priority: Int,
     val telegramChatId: String? = null,
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val isVerified: Boolean = false
 )

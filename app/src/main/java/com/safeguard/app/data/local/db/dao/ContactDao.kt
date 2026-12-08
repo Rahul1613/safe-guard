@@ -43,4 +43,7 @@ interface ContactDao {
 
     @Query("DELETE FROM contacts")
     suspend fun deleteAllContacts()
+
+    @Query("UPDATE contacts SET isVerified = :isVerified WHERE id = :id")
+    suspend fun setContactVerified(id: Long, isVerified: Boolean)
 }

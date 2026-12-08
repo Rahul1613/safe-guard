@@ -1,5 +1,6 @@
 package com.safeguard.app.ui.settings
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -16,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import com.safeguard.app.R
@@ -29,6 +31,7 @@ fun ManageContactsScreen(
     modifier: Modifier = Modifier
 ) {
     val contacts by viewModel.contacts.collectAsState()
+    val context = LocalContext.current
 
     Scaffold(
         topBar = {
@@ -59,6 +62,23 @@ fun ManageContactsScreen(
             },
             onEditContact = { contact ->
                 viewModel.updateContact(contact)
+            },
+            onVerifyContact = { contact, verified ->
+                viewModel.setContactVerified(contact, verified)
+                Toast.makeText(
+                    context,
+                    if (verified) "${contact.name} marked as Verified" else "${contact.name} marked as Unverified",
+                    Toast.LENGTH_SHORT
+                ).show()
+            },
+            onSendTestSms = { contact ->
+                viewModel.sendVerificationTestAlert(contact) { success ->
+                    Toast.makeText(
+                        context,
+                        if (success) "Test SMS sent to ${contact.name}" else "Failed to send test SMS (check SMS permission/SIM)",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
             },
             modifier = Modifier
                 .fillMaxSize()
